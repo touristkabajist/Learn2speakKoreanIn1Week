@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "appId": "workbench.4aa12059-93a5-4e39-92e6-c3f0fe7fffcc",
+  "name": "koreanwithin1week",
+  "summary": "AI 韩语学习游戏，每日智能课程与复习",
+  "description": "面向不同母语学习者的韩语自适应学习游戏工作台。首次使用通过多轮 Q&A 欢迎向导生成用户语言画像与四维能力（听/读/写/说）镭射图；每日由 Host LLM 实时生成约 300 字挖空学习材料与新词讲解，按遗忘曲线安排复习；练习模块支持与 AI 韩语导师自然语言聊天、语音输入转写与文件上传（图片/音频/文本），每 5 轮自动检测对话焦点；支持系统自动评分与每周非强制主动测评，TOPIK 等级与 XP、连续打卡、徽章等游戏化进度全部持久化在本地 SQLite。模型默认选择 doubao-seed-evolving，可在设置中切换为宿主目录中的其他文本模型，界面支持 8 种语言并随母语自动切换。",
+  "registryName": "korean-within-one-week",
+  "version": "0.3.0",
+  "sdkVersion": "1.0.0",
+  "runtime": "node22-sqlite-v1",
+  "build": {
+    "profile": "typescript-react-v1",
+    "server": "src/server/index.ts",
+    "ui": "index.html"
+  },
+  "server": "dist/server/index.mjs",
+  "ui": "dist/ui",
+  "migrations": "migrations",
+  "capabilities": [
+    "llm",
+    "audio"
+  ],
+  "contributions": [],
+  "dependencies": [],
+  "resources": [
+    {
+      "id": "practice-media",
+      "role": "data",
+      "kind": "directory",
+      "location": "data",
+      "path": "practice-media",
+      "access": "read-write"
+    }
+  ],
+  "changelog": "0.3.0 练习模块新增语音输入（MediaRecorder 录音经 Host 音频转写管道回填输入框）与文件上传（图片进入多模态对话、音频自动转写、文本读入上下文，附件持久化并可在历史中回放）。0.2.0 欢迎向导升级为多轮 Q&A：母语 NLU 分类与常用语言选择器；新增练习 AI 韩语导师聊天与每 5 轮焦点检测。0.1.0 首个业务版本：母语引导与语言画像镭射图、LLM 每日挖空课程与新词讲解、遗忘曲线复习、自动评分与每周主动测评、TOPIK 等级映射、XP/连续打卡/徽章游戏化体系、模型切换与多语言界面。",
+  "requires": {
+    "operations": [
+      "llm.decide",
+      "llm.listModels",
+      "llm.messages"
+    ]
+  }
+}

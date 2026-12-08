@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.workbench/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# 业务数据快照（按需求随仓库一起发布；实时数据库由 Floatboat Host 管理在工作区之外）
+!data/
+!data/*.sqlite
