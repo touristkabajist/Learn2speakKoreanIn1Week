@@ -1,4 +1,12 @@
 // ABOUTME: 韩语学习工作台跨端 DTO 与运行时输入校验；浏览器与服务端共用，不依赖 Node/Host SDK。
+// 设备/练习/复习契约按职责拆到同目录独立模块，此处统一再导出，历史导入路径保持不变。
+
+import { asNumber, asString, isRecord } from './primitives.ts';
+
+export * from './primitives.ts';
+export * from './device.ts';
+export * from './practice.ts';
+export * from './review.ts';
 
 export type Locale = 'zh-CN' | 'en' | 'ja' | 'ko' | 'es' | 'fr' | 'de' | 'ru';
 export type SkillSource = 'onboarding' | 'auto' | 'test';
@@ -85,7 +93,17 @@ export interface TestQuestionDTO {
   choices: string[] | null;
   answer: string;
   explanation: string;
+  /** 听力题专用：供 TTS 朗读的纯韩语文本；其他维度为 null。 */
+  listenText: string | null;
+  /** 已生成的听力音频资源相对路径（test-media 目录）；未生成或不可用时为 null。 */
+  audioPath: string | null;
 }
+
+/** 周测多媒体资源目录 ID，manifest 中声明为 read-write 数据目录。 */
+export const TEST_MEDIA_RESOURCE_ID = 'test-media';
+
+/** 每周测评固定题量：四个维度各 2 题，同页作答。 */
+export const WEEKLY_TEST_QUESTION_COUNT = 8;
 
 export interface TestDTO {
   questions: TestQuestionDTO[];
@@ -138,17 +156,33 @@ export interface TopikLevelDTO {
   rangeMax: number;
   nextThreshold: number | null;
   progress: number;
+  newWords: number;
+  learningWords: number;
+  masteredWords: number;
+  effectiveWords: number;
+  masteryRate: number;
+}
+
+export interface SkillTrendPointDTO {
+  takenAt: string;
+  listening: number;
+  reading: number;
+  writing: number;
+  speaking: number;
+  correct: number;
+  total: number;
+}
+
+export interface SkillTrendDTO {
+  points: SkillTrendPointDTO[];
+  current: SkillDTO;
 }
 
 export interface AssessmentDTO {
   skills: SkillDTO[];
   topik: TopikLevelDTO;
+  trend: SkillTrendDTO;
   tests: Array<{ id: number; takenAt: string; questionCount: number; correctCount: number; model: string }>;
-}
-
-export interface ReviewSubmitDTO {
-  wordId: number;
-  rating: number;
 }
 
 export interface TestSubmitDTO {
@@ -182,37 +216,6 @@ export interface NativeClassifyDTO {
   errorCode: string;
 }
 
-export interface PracticeMessageDTO {
-  id: number;
-  role: 'user' | 'assistant';
-  content: string;
-  turnIndex: number;
-  reminder: boolean;
-  createdAt: string;
-  attachments: PracticeAttachmentDTO[];
-}
-
-export type AttachmentKind = 'image' | 'audio' | 'text';
-
-export interface PracticeAttachmentDTO {
-  resourceId: string;
-  relativePath: string;
-  name: string;
-  mime: string;
-  kind: AttachmentKind;
-  transcript?: string;
-}
-
-export interface MediaUploadInputDTO {
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  dataBase64: string;
-}
-
-export const MAX_UPLOAD_BYTES = 1_000_000;
-export const MAX_ATTACHMENTS = 4;
-
 export interface SettingsPatchDTO {
   uiLanguage?: Locale;
   modelId?: string | null;
@@ -222,18 +225,6 @@ export interface SettingsPatchDTO {
 
 const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const DIMENSIONS: readonly Dimension[] = ['listening', 'reading', 'writing', 'speaking'];
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-export function asString(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback;
-}
-
-export function asNumber(value: unknown, fallback = 0): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
 
 export function clampScore(value: number): number {
   if (!Number.isFinite(value)) return 0;
@@ -252,6 +243,11 @@ export function normalizeAnswer(value: string): string {
   return value.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+/** 统计同页测评中已作答（非空白）题目数，用于进度提示与交卷确认。 */
+export function countAnsweredQuestions(ids: string[], answers: Record<string, string>): number {
+  return ids.filter(id => typeof answers[id] === 'string' && answers[id].trim().length > 0).length;
+}
+
 export function isOnboardingInput(value: unknown): value is OnboardingInputDTO {
   if (!isRecord(value) || typeof value.otherText !== 'string') return false;
   const hasFreeText = typeof value.nativeText === 'string' && value.nativeText.trim().length > 0;
@@ -262,37 +258,6 @@ export function isOnboardingInput(value: unknown): value is OnboardingInputDTO {
 
 export function isClassifyInput(value: unknown): value is { text: string } {
   return isRecord(value) && typeof value.text === 'string' && value.text.trim().length > 0;
-}
-
-export function isPracticeAttachment(value: unknown): value is PracticeAttachmentDTO {
-  if (!isRecord(value)) return false;
-  const kind = value.kind;
-  return typeof value.resourceId === 'string' && value.resourceId.length > 0 &&
-    typeof value.relativePath === 'string' && value.relativePath.length > 0 &&
-    typeof value.name === 'string' && value.name.length > 0 &&
-    typeof value.mime === 'string' &&
-    (kind === 'image' || kind === 'audio' || kind === 'text') &&
-    (value.transcript === undefined || typeof value.transcript === 'string');
-}
-
-export function isMediaUploadInput(value: unknown): value is MediaUploadInputDTO {
-  if (!isRecord(value)) return false;
-  return typeof value.fileName === 'string' && value.fileName.trim().length > 0 &&
-    typeof value.mimeType === 'string' && value.mimeType.length > 0 &&
-    typeof value.sizeBytes === 'number' && Number.isInteger(value.sizeBytes) &&
-    value.sizeBytes > 0 && value.sizeBytes <= MAX_UPLOAD_BYTES &&
-    typeof value.dataBase64 === 'string' && value.dataBase64.length > 0;
-}
-
-export function isPracticeChatInput(value: unknown): value is { message: string; attachments?: PracticeAttachmentDTO[] } {
-  if (!isRecord(value)) return false;
-  const message = typeof value.message === 'string' ? value.message : '';
-  const attachments = Array.isArray(value.attachments)
-    ? value.attachments.filter(isPracticeAttachment)
-    : [];
-  if (Array.isArray(value.attachments) && attachments.length !== value.attachments.length) return false;
-  if (attachments.length > MAX_ATTACHMENTS) return false;
-  return message.trim().length > 0 || attachments.length > 0;
 }
 
 export function isNativeClassify(value: unknown): value is NativeClassifyDTO {
@@ -320,12 +285,6 @@ export function isLessonCompletion(value: unknown): value is LessonCompletionDTO
   if (!isRecord(value) || !Array.isArray(value.clozeAnswers)) return false;
   return value.clozeAnswers.every(item => isRecord(item) &&
     typeof item.blankId === 'string' && typeof item.answer === 'string');
-}
-
-export function isReviewSubmit(value: unknown): value is ReviewSubmitDTO {
-  if (!isRecord(value)) return false;
-  return typeof value.wordId === 'number' && Number.isInteger(value.wordId) &&
-    typeof value.rating === 'number' && value.rating >= 0 && value.rating <= 3;
 }
 
 export function isTestSubmit(value: unknown): value is TestSubmitDTO {

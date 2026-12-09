@@ -1,11 +1,13 @@
 // ABOUTME: 设置：宿主模型目录切换、界面语言、语料来源偏好与自然语言补充偏好。
 
 import { useEffect, useState } from 'react';
-import { Check, Cpu, Languages, LibraryBig } from 'lucide-react';
+import { Check, Cpu, Languages, LibraryBig, Mic, SlidersHorizontal, Volume2 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { BootstrapDTO, Locale, SettingsDTO } from '../../contracts/domain';
 import { CORPUS_KEYS, corpusLabelKey, LOCALE_OPTIONS, type MessageKey } from '../i18n';
 import { Card, ErrorBanner, PrimaryButton, Spinner, Tag } from './ui';
+import { MicTester } from './MicTester';
+import { updateDeviceSettings, useDeviceSettings } from '../device-store';
 
 type TFunc = (key: MessageKey) => string;
 
@@ -27,6 +29,32 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
   const [form, setForm] = useState<SettingsDTO>(boot.settings);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const device = useDeviceSettings();
+  const [volume, setVolume] = useState(device.volume);
+  const [deviceSaved, setDeviceSaved] = useState(false);
+
+  useEffect(() => {
+    setVolume(device.volume);
+  }, [device.volume]);
+
+  // 滑块拖动只更新本地状态，停顿 300ms 后持久化，避免每个刻度都发请求。
+  useEffect(() => {
+    if (volume === device.volume) return;
+    setDeviceSaved(false);
+    const timer = setTimeout(() => {
+      updateDeviceSettings({ volume })
+        .then(() => setDeviceSaved(true))
+        .catch(() => setError(t('errorGeneric')));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [volume, device.volume, t]);
+
+  const toggleMic = (): void => {
+    setDeviceSaved(false);
+    updateDeviceSettings({ micEnabled: !device.micEnabled })
+      .then(() => setDeviceSaved(true))
+      .catch(() => setError(t('errorGeneric')));
+  };
 
   useEffect(() => {
     let disposed = false;
@@ -138,6 +166,47 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
           placeholder={t('setCorpusNotePlaceholder')}
           onChange={event => { setSaved(false); setForm(prev => ({ ...prev, corpusNote: event.target.value })); }}
         />
+      </Card>
+
+      <Card>
+        <h3 className="section-title"><SlidersHorizontal size={17} aria-hidden="true" /> {t('setDevice')}</h3>
+        <div className="device-row">
+          <div className="device-row-text">
+            <p className="field-label"><Volume2 size={14} aria-hidden="true" /> {t('setDeviceVolume')}</p>
+            <p className="field-hint">{t('setDeviceVolumeHint')}</p>
+          </div>
+          <div className="volume-control">
+            <input
+              type="range"
+              min={0}
+              max={10}
+              step={1}
+              className="volume-slider"
+              aria-label={t('setDeviceVolume')}
+              value={volume}
+              onChange={event => setVolume(Number(event.target.value))}
+            />
+            <span className="volume-value" aria-live="polite">{volume}</span>
+          </div>
+        </div>
+        <div className="device-row">
+          <div className="device-row-text">
+            <p className="field-label"><Mic size={14} aria-hidden="true" /> {t('setMic')}</p>
+            <p className="field-hint">{device.micEnabled ? t('setMicEnabledHint') : t('setMicDisabledHint')}</p>
+          </div>
+          <button
+            type="button"
+            className={device.micEnabled ? 'switch active' : 'switch'}
+            role="switch"
+            aria-checked={device.micEnabled}
+            aria-label={t('setMic')}
+            onClick={toggleMic}
+          >
+            <span className="switch-knob" />
+          </button>
+        </div>
+        <MicTester t={t} />
+        {deviceSaved && <p className="device-saved" role="status">✓ {t('saved')}</p>}
       </Card>
 
       <Card className="credits-card">

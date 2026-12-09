@@ -92,12 +92,14 @@ export function fallbackLesson(): FallbackLesson {
 export function fallbackTest(): { questions: TestQuestionDTO[] } {
   return {
     questions: [
-      { id: 'q1', type: 'choice', dimension: 'reading', prompt: '“학교에 가요” 的意思是？', choices: ['去学校', '去医院', '在家休息', '吃饭'], answer: '去学校', explanation: '학교=学校，-에 가다=去某处。' },
-      { id: 'q2', type: 'cloze', dimension: 'writing', prompt: '저는 한국어를 ____해요.（提示：学习，动词词根）', choices: null, answer: '공부', explanation: '공부하다=学习，해요 前接词根 공부。' },
-      { id: 'q3', type: 'dialogue', dimension: 'speaking', prompt: '对方说 안녕하세요（你好），最合适的回应是？', choices: ['안녕하세요', '감사합니다', '죄송합니다', '잘 자요'], answer: '안녕하세요', explanation: '问候语原样回应即可；감사합니다=谢谢，죄송합니다=对不起。' },
-      { id: 'q4', type: 'choice', dimension: 'listening', prompt: '도서관에서 주로 무엇을 해요?（在图书馆主要做什么？）', choices: ['공부해요', '자요', '요리해요', '운동해요'], answer: '공부해요', explanation: '도서관=图书馆，适合 공부하다（学习）。' },
-      { id: 'q5', type: 'cloze', dimension: 'writing', prompt: '모르는 것이 있으면 ____께 여쭤봐요.（提示：老师，敬语形式）', choices: null, answer: '선생님', explanation: '선생님=老师，께 是敬语地点助词，여쭤보다=请教。' },
-      { id: 'q6', type: 'dialogue', dimension: 'speaking', prompt: '친구가 “같이 영화 볼래요?”라고 하면 무슨 뜻이에요?', choices: ['要一起看电影吗？', '电影好看吗？', '电影院在哪里？', '我不看电影。'], answer: '要一起看电影吗？', explanation: '-ㄹ래요? 表示邀请或意愿“要……吗？”。' },
+      { id: 'q1', type: 'choice', dimension: 'listening', prompt: '听音频，选出句子的正确意思。', choices: ['我在图书馆学习韩语', '我在餐厅吃午饭', '我在电影院看电影', '我在家睡觉'], answer: '我在图书馆学习韩语', explanation: '听力句意为“我在图书馆学习韩语”，도서관=图书馆，한국어를 공부하다=学习韩语。', listenText: '저는 도서관에서 한국어를 공부해요.', audioPath: null },
+      { id: 'q2', type: 'choice', dimension: 'listening', prompt: '听音频，选出说话人明天要做的事。', choices: ['去学校考试', '去商场购物', '去机场旅行', '去医院看病'], answer: '去学校考试', explanation: '听力句意为“明天我要在学校参加韩语考试”，내일=明天，시험=考试。', listenText: '내일은 학교에서 한국어 시험이 있어요.', audioPath: null },
+      { id: 'q3', type: 'choice', dimension: 'reading', prompt: '“학교에 가요” 的意思是？', choices: ['去学校', '去医院', '在家休息', '吃饭'], answer: '去学校', explanation: '학교=学校，-에 가다=去某处。', listenText: null, audioPath: null },
+      { id: 'q4', type: 'choice', dimension: 'reading', prompt: '“도서관에서 주로 무엇을 해요?” 的意思是？', choices: ['在图书馆主要做什么？', '图书馆几点开门？', '图书馆在哪里？', '怎么去图书馆？'], answer: '在图书馆主要做什么？', explanation: '주로=主要，무엇을 해요=做什么。', listenText: null, audioPath: null },
+      { id: 'q5', type: 'cloze', dimension: 'writing', prompt: '저는 한국어를 ____해요.（提示：学习，动词词根）', choices: null, answer: '공부', explanation: '공부하다=学习，해요 前接词根 공부。', listenText: null, audioPath: null },
+      { id: 'q6', type: 'cloze', dimension: 'writing', prompt: '모르는 것이 있으면 ____께 여쭤봐요.（提示：老师，敬语形式）', choices: null, answer: '선생님', explanation: '선생님=老师，께 是敬语地点助词，여쭤보다=请教。', listenText: null, audioPath: null },
+      { id: 'q7', type: 'dialogue', dimension: 'speaking', prompt: '朋友对你说 안녕하세요!（你好！），请用韩语礼貌回应（提示：你好）', choices: null, answer: '안녕하세요', explanation: '问候语原样回应即可，안녕하세요 是最通用的礼貌问候。', listenText: null, audioPath: null },
+      { id: 'q8', type: 'dialogue', dimension: 'speaking', prompt: '朋友邀请你 같이 영화 볼래요?（一起看电影吗？），请用韩语口头接受邀请（提示：好呀）', choices: null, answer: '좋아요', explanation: '좋아요=好呀/好的，表示接受邀请；完整应答可说 좋아요, 같이 봐요.。', listenText: null, audioPath: null },
     ],
   };
 }

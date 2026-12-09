@@ -34,7 +34,8 @@
 ├── tests/                 # node:test 单元测试
 ├── data/
 │   ├── data.sqlite        # 业务数据快照（见下方说明）
-│   └── practice-media/    # 练习附件目录（语音/图片/文本上传）
+│   ├── practice-media/    # 练习附件目录（语音/图片/文本上传）
+│   └── test-media/        # 周测媒体目录（听力 TTS 音频、口语录音）
 ├── REQUIREMENTS.md        # 需求说明与路线图
 ├── ENGINEERING.md         # 工程约定
 └── DESIGN.md              # 设计约定

@@ -10,6 +10,17 @@ const TEXT_MIMES = new Set(['text/plain', 'text/markdown', 'text/csv', 'applicat
 
 const SAFE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'webm', 'ogg', 'mp3', 'wav', 'm4a', 'aac', 'txt', 'md', 'csv', 'json']);
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
+  webm: 'audio/webm', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac',
+  txt: 'text/plain; charset=utf-8', md: 'text/markdown; charset=utf-8', csv: 'text/csv; charset=utf-8', json: 'application/json; charset=utf-8',
+};
+
+/** 受控文件回放的 Content-Type 查找，白名单外统一 octet-stream 并配合 nosniff。 */
+export function mimeForExtension(extension: string): string {
+  return MIME_BY_EXTENSION[extension.toLowerCase()] ?? 'application/octet-stream';
+}
+
 const EXTENSION_FALLBACK: Record<string, AttachmentKind> = {
   png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', gif: 'image',
   webm: 'audio', ogg: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', aac: 'audio',

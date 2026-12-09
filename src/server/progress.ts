@@ -3,7 +3,8 @@
 import type { Db } from './db';
 import { addDaysKey, levelFromXp } from './srs';
 import { getActivityCalendar, getStreak, getTotalXp, nowIso, todayKey } from './db';
-import { clampScore, isRecord, parseExamples, type Mastery, type SkillDTO, type StatsDTO, type TopikLevelDTO, type WordDTO } from '../contracts/domain';
+import { isRecord, parseExamples, type Mastery, type SkillDTO, type SkillTrendDTO, type StatsDTO, type TopikLevelDTO, type WordDTO } from '../contracts/domain';
+import { blendScore, computeMastery, computeRawScores, parseTrendPoints } from './assessment-math';
 
 function text(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
@@ -66,11 +67,7 @@ export function reviewDueCount(db: Db, today: string): number {
   return integer(isRecord(row) ? row.total : 0);
 }
 
-function blend(previous: number, raw: number, weightRaw: number): number {
-  return clampScore(previous * (1 - weightRaw) + raw * weightRaw);
-}
-
-/** 系统自动评分：依据课程完成、挖空正确率、复习量、测评与连续打卡平滑更新韩语四维分。 */
+/** 系统自动评分：依据课程完成、挖空正确率、复习量、测评、练习对话与连续打卡平滑更新韩语四维分。 */
 export function recomputeAutoSkill(db: Db): SkillDTO {
   const today = todayKey();
   const completedRow = db.prepare('SELECT COUNT(*) AS total FROM daily_lesson WHERE completed_at IS NOT NULL').get();
@@ -90,16 +87,22 @@ export function recomputeAutoSkill(db: Db): SkillDTO {
   const reviews = integer(isRecord(reviewRow) ? reviewRow.total : 0);
   const testRow = db.prepare('SELECT COUNT(*) AS total FROM test_record').get();
   const tests = integer(isRecord(testRow) ? testRow.total : 0);
+  // 练习模块（韩语导师聊天/语音/附件）的用户输出轮次，纳入自动评分，覆盖全部学习活动。
+  const practiceRow = db.prepare("SELECT COUNT(*) AS total FROM practice_message WHERE role = 'user'").get();
+  const practiceTurns = integer(isRecord(practiceRow) ? practiceRow.total : 0);
   const streak = getStreak(db, today);
   const counts = countByMastery(db);
   const touchedWords = counts.learning + counts.mastered;
 
-  const raw = {
-    reading: 12 + lessonsCompleted * 4 + touchedWords * 0.4 + clozeAcc * 35,
-    writing: 10 + reviews * 0.6 + tests * 6 + clozeAcc * 20,
-    listening: 8 + lessonsCompleted * 2 + tests * 8,
-    speaking: 8 + tests * 7 + streak * 1.5,
-  };
+  const raw = computeRawScores({
+    lessonsCompleted,
+    touchedWords,
+    clozeAccuracy: clozeAcc,
+    reviews,
+    tests,
+    practiceTurns,
+    streak,
+  });
 
   const existing = db.prepare('SELECT * FROM language_skill WHERE lang_code = ?').get('ko');
   const previous = existing
@@ -120,10 +123,10 @@ export function recomputeAutoSkill(db: Db): SkillDTO {
 
   const updated: SkillDTO = {
     ...previous,
-    listening: blend(previous.listening, raw.listening, 0.4),
-    reading: blend(previous.reading, raw.reading, 0.4),
-    writing: blend(previous.writing, raw.writing, 0.4),
-    speaking: blend(previous.speaking, raw.speaking, 0.4),
+    listening: blendScore(previous.listening, raw.listening, 0.4),
+    reading: blendScore(previous.reading, raw.reading, 0.4),
+    writing: blendScore(previous.writing, raw.writing, 0.4),
+    speaking: blendScore(previous.speaking, raw.speaking, 0.4),
     source: 'auto',
     updatedAt: nowIso(),
   };
@@ -148,6 +151,7 @@ const TOPIK_BANDS: Array<{ min: number; max: number; code: string; name: string 
 export function topikLevel(db: Db): TopikLevelDTO {
   const counts = countByMastery(db);
   const wordCount = counts.new + counts.learning + counts.mastered;
+  const mastery = computeMastery(counts);
   const band = TOPIK_BANDS.find(item => wordCount >= item.min && wordCount < item.max) ?? TOPIK_BANDS[0];
   const span = Number.isFinite(band.max) ? band.max - band.min : null;
   return {
@@ -158,7 +162,17 @@ export function topikLevel(db: Db): TopikLevelDTO {
     rangeMax: Number.isFinite(band.max) ? band.max : 0,
     nextThreshold: span === null ? null : band.max,
     progress: span === null ? 1 : Math.min(1, Math.max(0, (wordCount - band.min) / span)),
+    newWords: counts.new,
+    learningWords: counts.learning,
+    masteredWords: counts.mastered,
+    effectiveWords: mastery.effectiveWords,
+    masteryRate: mastery.masteryRate,
   };
+}
+
+export function buildSkillTrend(db: Db, current: SkillDTO): SkillTrendDTO {
+  const rows = db.prepare('SELECT taken_at, correct_count, question_count, result_json FROM test_record ORDER BY taken_at ASC LIMIT 20').all() as unknown[];
+  return { points: parseTrendPoints(rows), current };
 }
 
 const BADGE_IDS = ['first_lesson', 'streak_3', 'streak_7', 'words_10', 'words_50', 'first_test', 'xp_500'] as const;

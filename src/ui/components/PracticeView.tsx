@@ -13,6 +13,8 @@ import {
 import type { MessageKey } from '../i18n';
 import { Card, EmptyState, ErrorBanner, Spinner } from './ui';
 import { MarkdownLite } from './MarkdownLite';
+import { useDeviceSettings } from '../device-store';
+import { volumeFactor } from '../../contracts/domain';
 
 type TFunc = (key: MessageKey) => string;
 
@@ -58,13 +60,21 @@ function fileUrl(attachment: PracticeAttachmentDTO): string {
 }
 
 function AttachmentBlock({ attachment }: { attachment: PracticeAttachmentDTO }) {
+  const device = useDeviceSettings();
   if (attachment.kind === 'image') {
     return <img className="chat-attachment-image" src={fileUrl(attachment)} alt={attachment.name} loading="lazy" />;
   }
   if (attachment.kind === 'audio') {
     return (
       <div className="chat-attachment-audio">
-        <audio controls preload="none" src={fileUrl(attachment)} />
+        <audio
+          controls
+          preload="none"
+          src={fileUrl(attachment)}
+          ref={element => {
+            if (element) element.volume = volumeFactor(device.volume);
+          }}
+        />
         {attachment.transcript && <p className="chat-attachment-transcript">“{attachment.transcript}”</p>}
       </div>
     );
@@ -82,6 +92,7 @@ interface PracticeViewProps {
 }
 
 export function PracticeView({ t }: PracticeViewProps) {
+  const device = useDeviceSettings();
   const [messages, setMessages] = useState<PracticeMessageDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -332,8 +343,8 @@ export function PracticeView({ t }: PracticeViewProps) {
           <button
             type="button"
             className={recording ? 'btn btn-primary tool-btn recording-active' : 'btn btn-ghost tool-btn'}
-            disabled={uploading || transcribing || sending}
-            title={recording ? t('micStop') : t('micStart')}
+            disabled={!device.micEnabled || uploading || transcribing || sending}
+            title={device.micEnabled ? (recording ? t('micStop') : t('micStart')) : t('setMicDisabledHint')}
             onClick={() => (recording ? stopRecording() : void startRecording())}
           >
             {recording ? <Square size={16} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}

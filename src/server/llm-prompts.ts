@@ -128,10 +128,10 @@ export const testSchema: Record<string, unknown> = {
   required: ['questions'],
   properties: {
     questions: {
-      type: 'array', minItems: 6, maxItems: 10,
+      type: 'array', minItems: 8, maxItems: 8,
       items: {
         type: 'object', additionalProperties: false,
-        required: ['id', 'type', 'dimension', 'prompt', 'choices', 'answer', 'explanation'],
+        required: ['id', 'type', 'dimension', 'prompt', 'choices', 'answer', 'explanation', 'listenText'],
         properties: {
           id: { type: 'string' },
           type: { type: 'string', enum: ['cloze', 'choice', 'dialogue'] },
@@ -140,6 +140,7 @@ export const testSchema: Record<string, unknown> = {
           choices: { type: ['array', 'null'], items: { type: 'string' } },
           answer: { type: 'string', description: '选择题为正确选项原文，填空题为正确韩语词' },
           explanation: { type: 'string' },
+          listenText: { type: ['string', 'null'], description: '听力题专用：供 TTS 朗读的纯韩语文本，不含中文解释；其他维度必须为 null' },
         },
       },
     },
@@ -189,11 +190,15 @@ export function buildLessonPrompt(ctx: LessonContext): string {
 
 export function buildTestPrompt(ctx: LessonContext, recentTerms: string[], recentTopics: string[]): string {
   return [
-    '你是韩语测评出题官，基于学习者近期材料出一份 6-10 题的每周小测，非强制、用于更新四维能力分。',
+    '你是韩语测评出题官，基于学习者近期材料出一份每周小测，非强制、用于更新四维能力分。',
     `母语：${ctx.nativeLabel}；水平：${levelBand(ctx.korean)}。`,
     `近期词汇：${recentTerms.slice(0, 24).join('、') || '暂无'}。`,
     `近期主题：${recentTopics.join('；') || '暂无'}。`,
-    '要求：题型覆盖 cloze 挖空、choice 选择、dialogue 情景对话；dimension 覆盖 listening/reading/writing/speaking 四个维度；',
-    '题目与近期学习材料保持一致；选择题 choices 给 3-4 个选项，answer 写正确选项原文；解释用学习者母语。只输出符合 schema 的 JSON。',
+    '硬性要求：',
+    '1. 恰好输出 8 道题，listening/reading/writing/speaking 四个维度各 2 道；题型覆盖 cloze 挖空、choice 选择、dialogue 情景对话。',
+    '2. 题目与近期学习材料保持一致；选择题 choices 给 3-4 个选项，answer 写正确选项原文；解释用学习者母语。',
+    '3. 每道听力题（dimension=listening）必须是带 choices 的选择题，并给 listenText：一段适合朗读的纯韩语短句（30 字以内），不含中文、括号说明或翻译；其他维度 listenText 必须为 null。',
+    '4. 每道口语题（dimension=speaking）必须是无选项的自由作答题（choices 必须为 null），要求学习者用韩语口头回答，answer 给出标准韩语应答；阅读与写作题至少各有 1 道无选项填空题。',
+    '5. 只输出符合 schema 的 JSON。',
   ].join('\n');
 }

@@ -1,12 +1,21 @@
-// ABOUTME: 四维镭射图、TOPIK 等级、每周主动测评答题器与测评历史。
+// ABOUTME: 四维镭射图、TOPIK 等级、每周主动测评同页答题器（听力播放/口语录音）与测评历史。
 
 import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, Gauge, PlayCircle } from 'lucide-react';
 import { api, ApiError } from '../api';
-import type { AssessmentDTO, Dimension, SkillDTO, TestDTO } from '../../contracts/domain';
+import {
+  countAnsweredQuestions,
+  type AssessmentDTO,
+  type Dimension,
+  type SkillDTO,
+  type TestDTO,
+} from '../../contracts/domain';
 import type { MessageKey } from '../i18n';
 import { Card, EmptyState, ErrorBanner, PrimaryButton, ProgressBar, Spinner, Tag } from './ui';
 import { RadarChart } from './RadarChart';
+import { SkillTrendChart } from './SkillTrendChart';
+import { AudioPlayButton } from './AudioPlayButton';
+import { SpeakingMicButton } from './SpeakingMicButton';
 
 type TFunc = (key: MessageKey) => string;
 
@@ -32,7 +41,7 @@ interface AssessmentViewProps {
   reload: () => Promise<void>;
 }
 
-type Mode = 'idle' | 'running' | 'result';
+type Mode = 'idle' | 'starting' | 'running' | 'result';
 
 const DIMENSION_KEYS: Record<Dimension, MessageKey> = {
   listening: 'dimListening',
@@ -48,7 +57,6 @@ export function AssessmentView({ t, weeklyTestDue, reload }: AssessmentViewProps
   const [mode, setMode] = useState<Mode>('idle');
   const [test, setTest] = useState<TestDTO | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [questionIndex, setQuestionIndex] = useState(0);
   const [result, setResult] = useState<TestResultResponse | null>(null);
   const [request, setRequest] = useState(0);
 
@@ -68,17 +76,19 @@ export function AssessmentView({ t, weeklyTestDue, reload }: AssessmentViewProps
     void load();
   }, [load, request]);
 
+  // 点击后立即切到等待态（快速跳转测评页），习题生成期间明确提示耐心等待。
   const startTest = async () => {
     setError(null);
+    setMode('starting');
     try {
       const generated = await api.post<TestDTO>('/api/test/start');
       setTest(generated);
       setAnswers({});
-      setQuestionIndex(0);
       setResult(null);
       setMode('running');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t('errorGeneric'));
+      setMode('idle');
     }
   };
 
@@ -99,6 +109,21 @@ export function AssessmentView({ t, weeklyTestDue, reload }: AssessmentViewProps
     }
   };
 
+  const confirmSubmit = () => {
+    if (!test) return;
+    const ids = test.questions.map(question => question.id);
+    const answered = countAnsweredQuestions(ids, answers);
+    const message = answered < test.questions.length
+      ? `${t('assessSubmitConfirm')}\n${t('assessUnansweredWarn')}（${answered}/${test.questions.length}）`
+      : t('assessSubmitConfirm');
+    if (!window.confirm(message)) return;
+    void submitTest();
+  };
+
+  const setAnswer = (questionId: string, value: string): void => {
+    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  };
+
   const dimensionLabels = {
     listening: t('dimListening'),
     reading: t('dimReading'),
@@ -110,52 +135,85 @@ export function AssessmentView({ t, weeklyTestDue, reload }: AssessmentViewProps
   if (error) return <ErrorBanner message={error} onRetry={() => setRequest(value => value + 1)} retryLabel={t('retry')} />;
   if (!assessment) return null;
 
-  if (mode === 'running' && test) {
-    const question = test.questions[questionIndex];
-    const answered = Boolean(answers[question.id]?.trim());
+  if (mode === 'starting') {
     return (
-      <div className="test-runner">
+      <div className="test-starting" role="status">
+        <Spinner label={t('assessStarting')} />
+      </div>
+    );
+  }
+
+  if (mode === 'running' && test) {
+    const ids = test.questions.map(question => question.id);
+    const answeredCount = countAnsweredQuestions(ids, answers);
+    return (
+      <div className="test-runner test-single-page">
         {test.fallback && <p className="fallback-note">⚠️ {t('assessTestFallback')}</p>}
-        <div className="review-progress-row">
-          <span>{t('assessQuestion')} {questionIndex + 1} {t('assessOf')} {test.questions.length}</span>
-          <Tag tone="brand">{t(DIMENSION_KEYS[question.dimension])}</Tag>
+        <div className="test-summary-bar">
+          <Tag tone="brand">{t('assessAnswered')} {answeredCount}/{test.questions.length}</Tag>
+          <span className="field-hint">{t('assessSinglePageHint')}</span>
         </div>
-        <ProgressBar value={(questionIndex + 1) / test.questions.length} />
-        <Card className="test-question">
-          <p className="test-prompt">{question.prompt}</p>
-          {question.choices ? (
-            <div className="choice-list">
-              {question.choices.map(choice => (
-                <button
-                  key={choice}
-                  type="button"
-                  className={answers[question.id] === choice ? 'choice active' : 'choice'}
-                  onClick={() => setAnswers(prev => ({ ...prev, [question.id]: choice }))}
-                >
-                  {choice}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <input
-              type="text"
-              className="cloze-input large"
-              aria-label={t('assessFillBlank')}
-              placeholder={t('assessFillBlank')}
-              value={answers[question.id] ?? ''}
-              onChange={event => setAnswers(prev => ({ ...prev, [question.id]: event.target.value }))}
-            />
-          )}
-        </Card>
-        <div className="action-row split">
-          <button type="button" className="btn btn-ghost" disabled={questionIndex === 0} onClick={() => setQuestionIndex(value => value - 1)}>
-            {t('back')}
-          </button>
-          {questionIndex + 1 < test.questions.length ? (
-            <PrimaryButton disabled={!answered} onClick={() => setQuestionIndex(value => value + 1)}>{t('next')}</PrimaryButton>
-          ) : (
-            <PrimaryButton disabled={!answered} onClick={() => void submitTest()}>{t('assessSubmitTest')}</PrimaryButton>
-          )}
+
+        {test.questions.map((question, index) => {
+          const value = answers[question.id] ?? '';
+          const answered = value.trim().length > 0;
+          return (
+            <Card key={question.id} className={answered ? 'test-question is-answered' : 'test-question'}>
+              <div className="review-progress-row">
+                <span className="question-number">{t('assessItem')} {index + 1}</span>
+                <Tag tone="brand">{t(DIMENSION_KEYS[question.dimension])}</Tag>
+                {answered && <Tag tone="success">✓</Tag>}
+              </div>
+              <p className="test-prompt">{question.prompt}</p>
+
+              {question.dimension === 'listening' && (
+                <div className="question-audio">
+                  <AudioPlayButton
+                    src={question.audioPath ? `/api/test/media?relativePath=${encodeURIComponent(question.audioPath)}` : null}
+                    fallbackText={question.listenText}
+                    t={t}
+                  />
+                </div>
+              )}
+
+              {question.choices ? (
+                <div className="choice-list">
+                  {question.choices.map(choice => (
+                    <button
+                      key={choice}
+                      type="button"
+                      className={value === choice ? 'choice active' : 'choice'}
+                      aria-pressed={value === choice}
+                      onClick={() => setAnswer(question.id, choice)}
+                    >
+                      {choice}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-answer-row">
+                  {question.dimension === 'speaking' && (
+                    <SpeakingMicButton t={t} onTranscript={transcript => setAnswer(question.id, transcript)} />
+                  )}
+                  <input
+                    type="text"
+                    className="cloze-input large"
+                    aria-label={t('assessFillBlank')}
+                    placeholder={t('assessFillBlank')}
+                    value={value}
+                    onChange={event => setAnswer(question.id, event.target.value)}
+                  />
+                </div>
+              )}
+            </Card>
+          );
+        })}
+
+        <div className="test-submit-bar">
+          <PrimaryButton onClick={confirmSubmit}>
+            <PlayCircle size={16} aria-hidden="true" />
+            {t('assessSubmitTest')}
+          </PrimaryButton>
         </div>
       </div>
     );
@@ -223,6 +281,26 @@ export function AssessmentView({ t, weeklyTestDue, reload }: AssessmentViewProps
           <strong className="topik-percent">{Math.round(assessment.topik.progress * 100)}%</strong>
         </div>
         <ProgressBar value={assessment.topik.progress} />
+        <div className="topik-mastery">
+          <div className="mastery-head">
+            <span>{t('assessMasteryRate')}</span>
+            <strong>{Math.round(assessment.topik.masteryRate * 100)}%</strong>
+          </div>
+          <ProgressBar value={assessment.topik.masteryRate} />
+          <p className="field-hint mastery-breakdown">
+            {t('assessWordBreakdown')}：{t('masteryMastered')} {assessment.topik.masteredWords} ·
+            {t('masteryLearning')} {assessment.topik.learningWords} · {t('masteryNew')} {assessment.topik.newWords} ·
+            {t('assessEffectiveWords')} {assessment.topik.effectiveWords}
+          </p>
+        </div>
+      </Card>
+
+      <Card>
+        <h3 className="section-title">{t('assessTrend')}</h3>
+        <p className="field-hint">{t('assessTrendCaption')}</p>
+        {assessment.trend.points.length === 0
+          ? <EmptyState title={t('assessNoTrend')} />
+          : <SkillTrendChart trend={assessment.trend} t={t} />}
       </Card>
 
       <Card>

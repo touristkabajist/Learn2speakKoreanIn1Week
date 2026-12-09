@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   clampScore,
+  countAnsweredQuestions,
   isClassifyInput,
+  isDeviceSettingsPatch,
   isLessonCompletion,
   isMediaUploadInput,
   isNativeClassify,
@@ -15,6 +17,10 @@ import {
   isTestSubmit,
   MAX_UPLOAD_BYTES,
   normalizeAnswer,
+  normalizeDeviceSettings,
+  normalizeReviewScope,
+  normalizeVolume,
+  volumeFactor,
 } from '../src/contracts/domain.ts';
 import { levelFromXp, masteryFrom, scheduleReview } from '../src/server/srs.ts';
 
@@ -109,4 +115,43 @@ test('等级随经验值平方根增长', () => {
   assert.equal(levelFromXp(680).level, 4);
   const progress = levelFromXp(680);
   assert.ok(progress.progress > 0.6 && progress.progress < 0.7);
+});
+
+test('设备设置补丁只接受 0-10 整数音量与布尔麦克风开关', () => {
+  assert.equal(isDeviceSettingsPatch({ volume: 0 }), true);
+  assert.equal(isDeviceSettingsPatch({ volume: 10, micEnabled: false }), true);
+  assert.equal(isDeviceSettingsPatch({ micEnabled: true }), true);
+  assert.equal(isDeviceSettingsPatch({ volume: 11 }), false);
+  assert.equal(isDeviceSettingsPatch({ volume: 3.5 }), false);
+  assert.equal(isDeviceSettingsPatch({ volume: '7' }), false);
+  assert.equal(isDeviceSettingsPatch({ micEnabled: 'yes' }), false);
+  assert.equal(isDeviceSettingsPatch(null), false);
+});
+
+test('设备设置容错归一化：脏数据回退默认音量 7 且默认启用麦克风', () => {
+  assert.deepEqual(normalizeDeviceSettings(null), { volume: 7, micEnabled: true });
+  assert.deepEqual(normalizeDeviceSettings({}), { volume: 7, micEnabled: true });
+  assert.deepEqual(normalizeDeviceSettings({ volume: -4, micEnabled: false }), { volume: 0, micEnabled: false });
+  assert.deepEqual(normalizeDeviceSettings({ volume: 99, micEnabled: 0 }), { volume: 10, micEnabled: false });
+  assert.equal(normalizeVolume(2.4), 2);
+  assert.equal(normalizeVolume('garbage'), 7);
+});
+
+test('音量系数映射到 0-1 区间，同页作答只统计非空白答案', () => {
+  assert.equal(volumeFactor(0), 0);
+  assert.equal(volumeFactor(10), 1);
+  assert.equal(volumeFactor(5), 0.5);
+  const ids = ['q1', 'q2', 'q3'];
+  assert.equal(countAnsweredQuestions(ids, { q1: '학교', q2: '   ', q3: '' }), 1);
+  assert.equal(countAnsweredQuestions(ids, {}), 0);
+  assert.equal(countAnsweredQuestions(ids, { q1: 'a', q2: 'b', q3: 'c' }), 3);
+});
+
+test('复习范围容错解析：只有 all 进入全量模式，其余值回退到期队列', () => {
+  assert.equal(normalizeReviewScope('all'), 'all');
+  assert.equal(normalizeReviewScope('due'), 'due');
+  assert.equal(normalizeReviewScope('ALL'), 'due');
+  assert.equal(normalizeReviewScope(null), 'due');
+  assert.equal(normalizeReviewScope(undefined), 'due');
+  assert.equal(normalizeReviewScope(42), 'due');
 });

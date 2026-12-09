@@ -7,6 +7,7 @@ import {
   clampScore,
   isDimension,
   isRecord,
+  WEEKLY_TEST_QUESTION_COUNT,
   type ClozeItemDTO,
   type ExampleDTO,
   type SkillDTO,
@@ -363,17 +364,28 @@ function validateTest(object: unknown): TestQuestionDTO[] | null {
     const choices = Array.isArray(item.choices) ? item.choices.map(choice => asString(choice)).filter(choice => choice.length > 0) : null;
     const answer = asString(item.answer);
     if (answer.length === 0) return null;
+    const listenText = typeof item.listenText === 'string' && item.listenText.trim().length > 0
+      ? item.listenText.trim().slice(0, 500)
+      : null;
+    const validChoices = choices && choices.length > 0 ? choices : null;
+    // 题型兜底：听力必须是带选项的选择题（配合音频作答），口语必须是无选项自由作答题（录音转写才有落点）。
+    if (dimension === 'listening' && (!validChoices || validChoices.length < 3 || !listenText)) return null;
+    if (dimension === 'speaking' && validChoices !== null) return null;
+    if (dimension !== 'listening' && listenText !== null) return null;
     return {
       id: asString(item.id, `q${index + 1}`),
       type: type as TestQuestionType,
       dimension,
       prompt: asString(item.prompt),
-      choices: choices && choices.length > 0 ? choices : null,
+      choices: validChoices,
       answer,
       explanation: asString(item.explanation),
+      listenText: dimension === 'listening' ? listenText : null,
+      audioPath: null,
     };
   }).filter((item): item is TestQuestionDTO => item !== null);
-  return questions.length >= 6 ? questions : null;
+  // 每周测评固定 8 题（四维各 2 题），题量不符视为结构不合格并触发离线降级。
+  return questions.length === WEEKLY_TEST_QUESTION_COUNT ? questions : null;
 }
 
 // ---------- 生成入口（失败自动离线降级） ----------

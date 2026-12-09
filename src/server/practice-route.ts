@@ -19,7 +19,7 @@ import {
 import { getKoreanSkill, getSettings, nowIso, type Db } from './db';
 import { resolveModelId } from './llm-service';
 import { buildTutorSystemPrompt, isFocusCheckTurn, noulScore } from './practice-utils';
-import { classifyAttachmentKind, decodeBase64Payload, isSafeRelativePath, safeStoredName, truncateText } from './practice-media';
+import { classifyAttachmentKind, decodeBase64Payload, isSafeRelativePath, mimeForExtension, safeStoredName, truncateText } from './practice-media';
 
 const RESOURCE_ID = 'practice-media';
 const TRANSCRIBE_POLL_MS = 2500;
@@ -27,12 +27,6 @@ const TRANSCRIBE_MAX_POLLS = 24;
 const TEXT_ATTACHMENT_LIMIT = 4000;
 const CONTEXT_MESSAGE_LIMIT = 12;
 const CONTEXT_CHAR_BUDGET = 12000;
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
-  webm: 'audio/webm', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac',
-  txt: 'text/plain; charset=utf-8', md: 'text/markdown; charset=utf-8', csv: 'text/csv; charset=utf-8', json: 'application/json; charset=utf-8',
-};
 
 function invalid(message: string, code: string): never {
   throw Object.assign(new Error(message), { code });
@@ -128,7 +122,7 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
     const extension = relativePath.includes('.') ? relativePath.split('.').pop()?.toLowerCase() ?? '' : '';
     return new Response(buffer, {
       headers: {
-        'content-type': MIME_BY_EXTENSION[extension] ?? 'application/octet-stream',
+        'content-type': mimeForExtension(extension),
         'cache-control': 'no-store',
         'x-content-type-options': 'nosniff',
       },

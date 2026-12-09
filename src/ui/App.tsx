@@ -13,6 +13,7 @@ import { ReviewView } from './components/ReviewView';
 import { AssessmentView } from './components/AssessmentView';
 import { SettingsView } from './components/SettingsView';
 import { ErrorBanner, Spinner, Tag } from './components/ui';
+import { initDeviceStore } from './device-store';
 
 type Tab = 'dashboard' | 'lesson' | 'review' | 'practice' | 'assessment' | 'settings';
 type TFunc = (key: MessageKey) => string;
@@ -46,6 +47,7 @@ export function App() {
       .then(value => { if (!disposed) setBoot(value); })
       .catch((err: unknown) => { if (!disposed) setError(err instanceof ApiError ? err.message : 'Failed to load'); })
       .finally(() => { if (!disposed) setLoading(false); });
+    void initDeviceStore();
     return () => { disposed = true; };
   }, [request]);
 

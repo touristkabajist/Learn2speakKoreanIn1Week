@@ -1,5 +1,6 @@
-// ABOUTME: 测评与统计路由：四维镭射数据、TOPIK 等级、每周主动测评、单词本与游戏化统计。
+// ABOUTME: 测评与统计路由：四维镭射数据、TOPIK 等级、每周主动测评（含听力 TTS）、单词本与游戏化统计。
 
+import type { WorkbenchResources } from '../../sdk/resources.mjs';
 import type { WorkbenchServer } from '../../sdk/runtime.mjs';
 import {
   clampScore,
@@ -27,7 +28,8 @@ import {
 } from './db';
 import { buildLessonContext } from './lesson-route';
 import { generateWeeklyTest, resolveModelId } from './llm-service';
-import { buildStats, listWords, topikLevel } from './progress';
+import { buildSkillTrend, buildStats, listWords, topikLevel } from './progress';
+import { synthesizeListeningAudio } from './speech-service';
 
 function invalid(message: string, code: string): never {
   throw Object.assign(new Error(message), { code });
@@ -42,18 +44,22 @@ interface ActiveTest {
 
 const DIMENSIONS: readonly Dimension[] = ['listening', 'reading', 'writing', 'speaking'];
 
+// 主动测评权重 0.35：单次小测不主导能力分，历史积累占 65%，降低随机波动。
 function blendScore(previous: number, pct: number): number {
-  return clampScore(Math.round(previous * 0.5 + pct * 100 * 0.5));
+  return clampScore(Math.round(previous * 0.65 + pct * 100 * 0.35));
 }
 
-export function registerAssessmentRoute(app: WorkbenchServer): void {
+export function registerAssessmentRoute(app: WorkbenchServer, resources: WorkbenchResources): void {
   app.route('GET', '/api/assessment', ({ database }) => {
     const db: Db = database;
     ensureKoreanSkill(db);
+    const koreanRow = db.prepare('SELECT * FROM language_skill WHERE lang_code = ?').get('ko');
+    const koreanSkill = koreanRow ? mapSkill(koreanRow) : ensureKoreanSkill(db);
     const testRows = db.prepare('SELECT id, taken_at, question_count, correct_count, model FROM test_record ORDER BY taken_at DESC LIMIT 20').all() as unknown[];
     return {
       skills: listSkills(db),
       topik: topikLevel(db),
+      trend: buildSkillTrend(db, koreanSkill),
       tests: testRows.map(row => {
         const record = isRecord(row) ? row : {};
         return {
@@ -90,6 +96,8 @@ export function registerAssessmentRoute(app: WorkbenchServer): void {
     const topicRows = db.prepare('SELECT topic FROM daily_lesson ORDER BY lesson_date DESC LIMIT 5').all() as unknown[];
     const recentTopics = topicRows.map(row => (isRecord(row) ? String(row.topic ?? '') : '')).filter(Boolean);
     const test: TestDTO = await generateWeeklyTest(host, modelId, ctx, recentTerms, recentTopics);
+    // 听力题 TTS：语音模型不可用时逐题降级为 audioPath=null，不阻断测评。
+    await synthesizeListeningAudio(host, resources, test.questions);
     const active: ActiveTest = { at: nowIso(), questions: test.questions, model: test.model, fallback: test.fallback };
     setSetting(db, 'active_test', active);
     return test;
