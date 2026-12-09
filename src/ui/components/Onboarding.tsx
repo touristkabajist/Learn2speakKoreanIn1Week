@@ -1,10 +1,10 @@
-// ABOUTME: 欢迎向导：多轮 Q&A 对话。第一问经服务端 NLU 分类为单一/歧义/小众三种走向，确认母语后进入第二问并生成画像。
+// ABOUTME: 欢迎向导：多轮 Q&A 对话。第一问经服务端 NLU 分类为单一/歧义/小众三种走向；确认母语后向导即时切换为该母语词典，用用户最熟悉的语言提出第二问并生成画像。
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Languages, MessageCircleQuestion, Sparkles } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { Locale, NativeCandidateDTO, NativeClassifyDTO, SkillDTO } from '../../contracts/domain';
-import { LOCALE_OPTIONS, type MessageKey } from '../i18n';
+import { LOCALE_OPTIONS, makeT, type MessageKey } from '../i18n';
 import { Card, ErrorBanner, PrimaryButton, Spinner } from './ui';
 import { RadarChart } from './RadarChart';
 
@@ -50,6 +50,9 @@ export function Onboarding({ locale, t, onDone }: OnboardingProps) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<OnboardingResponse | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
+  // 确认母语后，第二问及后续步骤改用用户最熟悉语言的词典呈现；全局界面语言要等提交后才由服务端切换。
+  const [nativeLocale, setNativeLocale] = useState<Locale | null>(null);
+  const tActive: TFunc = useMemo(() => (nativeLocale ? makeT(nativeLocale) : t), [nativeLocale, t]);
 
   const pushBubble = (role: Bubble['role'], text: string): void => {
     setTranscript(prev => [...prev, { id: nextId(), role, text }]);
@@ -83,14 +86,17 @@ export function Onboarding({ locale, t, onDone }: OnboardingProps) {
 
   const selectConfirmed = (candidate: NativeCandidateDTO): void => {
     setConfirmed(candidate);
-    pushBubble('assistant', `${t('obConfirmed')}${candidate.label}`);
-    pushBubble('assistant', `${t('obStep2Title')} ${t('obStep2Hint')}`);
+    setNativeLocale(candidate.uiLocale);
+    // setState 要等下一次渲染才生效，这里同步构造母语词典，保证本轮推入的气泡立即用母语呈现。
+    const nativeT = makeT(candidate.uiLocale);
+    pushBubble('assistant', `${nativeT('obConfirmed')}${candidate.label}`);
+    pushBubble('assistant', `${nativeT('obStep2Title')} ${nativeT('obStep2Hint')}`);
     setStep('other');
   };
 
   const submitProfile = async (): Promise<void> => {
     if (!confirmed) {
-      setError(t('obNeedNative'));
+      setError(tActive('obNeedNative'));
       return;
     }
     setError(null);
@@ -104,16 +110,16 @@ export function Onboarding({ locale, t, onDone }: OnboardingProps) {
       setResult(response);
       setStep('result');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('errorGeneric'));
+      setError(err instanceof ApiError ? err.message : tActive('errorGeneric'));
       setStep('other');
     }
   };
 
   const dimensionLabels = {
-    listening: t('dimListening'),
-    reading: t('dimReading'),
-    writing: t('dimWriting'),
-    speaking: t('dimSpeaking'),
+    listening: tActive('dimListening'),
+    reading: tActive('dimReading'),
+    writing: tActive('dimWriting'),
+    speaking: tActive('dimSpeaking'),
   };
 
   return (
@@ -125,7 +131,7 @@ export function Onboarding({ locale, t, onDone }: OnboardingProps) {
           <p>{t('appTagline')}</p>
         </div>
 
-        {error && <ErrorBanner message={error} onRetry={() => setError(null)} retryLabel={t('retry')} />}
+        {error && <ErrorBanner message={error} onRetry={() => setError(null)} retryLabel={tActive('retry')} />}
 
         <div className="qa-transcript" ref={transcriptRef} aria-live="polite">
           {transcript.map(bubble => (
@@ -193,33 +199,33 @@ export function Onboarding({ locale, t, onDone }: OnboardingProps) {
               className="text-area"
               rows={4}
               value={otherText}
-              placeholder={t('obStep2Placeholder')}
+              placeholder={tActive('obStep2Placeholder')}
               onChange={event => setOtherText(event.target.value)}
             />
             <div className="action-row">
               <PrimaryButton onClick={() => void submitProfile()}>
                 <Sparkles size={16} aria-hidden="true" />
-                {t('obSubmit')}
+                {tActive('obSubmit')}
               </PrimaryButton>
             </div>
           </div>
         )}
 
-        {step === 'analyzing' && <Spinner label={t('obAnalyzing')} />}
+        {step === 'analyzing' && <Spinner label={tActive('obAnalyzing')} />}
 
         {step === 'result' && result && (
           <div className="onboarding-result">
-            <h2>{t('obResultTitle')}</h2>
-            <p className="field-hint">{t('obResultHint')}</p>
+            <h2>{tActive('obResultTitle')}</h2>
+            <p className="field-hint">{tActive('obResultHint')}</p>
             <RadarChart skills={result.skills} dimensionLabels={dimensionLabels} size={320} />
-            {result.errorCode && <p className="fallback-note">{t('errorFallback')}（{result.errorCode}）</p>}
+            {result.errorCode && <p className="fallback-note">{tActive('errorFallback')}（{result.errorCode}）</p>}
             <div className="action-row">
-              <PrimaryButton onClick={() => void onDone()}>{t('obEnter')}</PrimaryButton>
+              <PrimaryButton onClick={() => void onDone()}>{tActive('obEnter')}</PrimaryButton>
             </div>
           </div>
         )}
       </Card>
-      <p className="onboarding-locale-hint" aria-hidden="true">{locale}</p>
+      <p className="onboarding-locale-hint" aria-hidden="true">{nativeLocale ?? locale}</p>
     </div>
   );
 }

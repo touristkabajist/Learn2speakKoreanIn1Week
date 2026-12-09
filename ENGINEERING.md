@@ -24,7 +24,7 @@
 - `src/server/db.ts`：日期键、设置 JSON 读写、技能行映射、活动聚合、连续打卡。
 - `src/contracts/domain.ts`：跨端 DTO 与 unknown 运行时校验，浏览器与服务端共用，不依赖 Node/Host SDK；设备/练习/复习契约按职责拆到同目录 primitives.ts（isRecord/asString/asNumber）、device.ts、practice.ts、review.ts，domain 统一再导出保持历史导入路径不变。
 - `src/server/locale-map.ts`：母语 BCP-47 代码到界面语言的纯函数映射（8 语种，不支持回退英语），引导完成后由 onboarding-route 写入 setting.ui_language，实现“确认母语后界面以母语呈现”。
-- `src/ui/i18n/`：按语言分文件的 8 套词典（zh-CN 为基准并导出 Messages 类型，其余语种同构），index.ts 聚合 makeT、LOCALE_OPTIONS 与语料标签键；组件只依赖该聚合入口。
+- `src/ui/i18n/`：按语言分文件的 8 套词典（zh-CN 为基准并导出 Messages 类型，其余语种同构），index.ts 聚合 makeT、LOCALE_OPTIONS 与语料标签键；组件只依赖该聚合入口。Onboarding 确认母语后用 makeT(candidate.uiLocale) 即时构造母语词典 tActive，第二问气泡、输入占位、提交按钮、分析等待与结果页全部以用户最熟悉的语言呈现，无需等待服务端切换全局界面语言。
 - `src/ui/`：App 外壳（启动时 initDeviceStore 拉取设备设置）+ Onboarding/Dashboard/LessonView/ReviewView/AssessmentView/SettingsView 六个视图，RadarChart 纯 SVG。页面只经 sdk/browser 的 page.fetch 调用本 App API。
 - `src/ui/device-store.ts`：useSyncExternalStore 全局设备设置 store，updateDeviceSettings 以服务端归一化返回为唯一可信状态，音量/麦克风变更实时广播给全部播放与录音组件。
 - `src/ui/components/AudioPlayButton.tsx`：听力播放按钮，Host TTS 音频优先（volume 跟随设备音量系数），audioPath 缺失时降级浏览器 speechSynthesis 韩语朗读，两者均不可用才显示不可用提示。

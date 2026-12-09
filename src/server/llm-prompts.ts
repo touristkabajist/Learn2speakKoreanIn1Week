@@ -158,11 +158,11 @@ export function buildOnboardingPrompt(nativeText: string, otherText: string): st
   return [
     '你是语言能力评估专家。用户用自然语言回答了两个问题，请生成结构化语言画像。',
     `问题一“母语是什么语言”的回答：${nativeText}`,
-    `问题二“还会使用什么语言、是否有标化成绩（雅思/托福/GRE/PET/托业/TOPIK/HSK 等）”的回答：${otherText || '（未填写）'}`,
+    `问题二“你还会使用什么语言？可写明语言能力与标化成绩/证书（雅思、托福、GRE、托业、TOPIK、HSK、PET 等）或语言学历/学位”的回答：${otherText || '（未填写）'}`,
     '要求：',
     '1. 每种语言输出一行能力评估，必须包含韩语（langCode=ko）；证据不足时给保守低分（0-30），不要臆造高分。',
     '2. 四维分数 listening/reading/writing/speaking 为 0-100 的整数，颗粒度 1。',
-    '3. evidence 用一句话写明推断依据；母语可标注“用户自述母语”。',
+    '3. evidence 用一句话写明推断依据，优先引用用户提到的标化成绩、证书或语言学历；母语可标注“用户自述母语”。',
     '4. 只输出符合 schema 的 JSON。',
   ].join('\n');
 }
