@@ -10,6 +10,7 @@ import { registerOnboardingRoute } from './onboarding-route';
 import { registerPracticeRoute } from './practice-route';
 import { registerReviewRoute } from './review-route';
 import { registerSettingsRoute } from './settings-route';
+import { registerTokenUsageRoute } from './token-usage-route';
 import { registerTestMediaRoute } from './test-media-route';
 
 const app = await createWorkbenchServer(import.meta.url);
@@ -17,6 +18,7 @@ registerAppRoute(app);
 registerBootstrapRoute(app);
 registerOnboardingRoute(app);
 registerSettingsRoute(app);
+registerTokenUsageRoute(app);
 registerLessonRoute(app);
 registerReviewRoute(app);
 registerPracticeRoute(app, app.resources);

@@ -100,6 +100,81 @@
           ]
         }
       }
+    },
+    {
+      "method": "GET",
+      "path": "/api/token-usage",
+      "status": 200,
+      "body": {
+        "summary": {
+          "calls": 3,
+          "inputTokens": 4280,
+          "outputTokens": 1560,
+          "totalTokens": 5840,
+          "successCalls": 2,
+          "fallbackCalls": 1,
+          "errorCalls": 0,
+          "firstAt": "2026-12-01T03:10:00.000Z",
+          "lastAt": "2026-12-08T02:30:00.000Z",
+          "byKind": [
+            { "kind": "daily_lesson", "calls": 1, "inputTokens": 2100, "outputTokens": 820, "totalTokens": 2920 },
+            { "kind": "practice_chat", "calls": 1, "inputTokens": 1480, "outputTokens": 540, "totalTokens": 2020 },
+            { "kind": "weekly_test", "calls": 1, "inputTokens": 700, "outputTokens": 200, "totalTokens": 900 }
+          ]
+        },
+        "entries": [
+          { "id": 3, "kind": "practice_chat", "model": "doubao-seed-evolving", "requestId": "req-preview-3", "inputTokens": 1480, "outputTokens": 540, "totalTokens": 2020, "status": "success", "errorCode": "", "createdAt": "2026-12-08T02:30:00.000Z" },
+          { "id": 2, "kind": "weekly_test", "model": "doubao-seed-evolving", "requestId": "", "inputTokens": 0, "outputTokens": 0, "totalTokens": 0, "status": "fallback", "errorCode": "HOST_CREDITS_EXHAUSTED", "createdAt": "2026-12-05T01:20:00.000Z" },
+          { "id": 1, "kind": "daily_lesson", "model": "doubao-seed-evolving", "requestId": "req-preview-1", "inputTokens": 2100, "outputTokens": 820, "totalTokens": 2920, "status": "success", "errorCode": "", "createdAt": "2026-12-01T03:10:00.000Z" }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/lesson/history",
+      "status": 200,
+      "body": {
+        "lessons": [
+          {
+            "key": "history:11",
+            "id": 11,
+            "lessonDate": "2026-12-10",
+            "topic": "공항에서 길 묻기",
+            "sourceStyle": "韩剧/肥皂剧",
+            "passage": "（归档版本学习材料快照）",
+            "cloze": [],
+            "words": [
+              { "term": "공항", "romanization": "gonghang", "origin": "汉字词：空港", "explanation": "机场", "examples": [] }
+            ],
+            "status": "ready",
+            "model": "doubao-seed-evolving",
+            "errorCode": "",
+            "completed": false,
+            "createdAt": "2026-12-10T01:20:00.000Z",
+            "isActive": false,
+            "userRequest": "想学机场问路的对话"
+          },
+          {
+            "key": "active:12",
+            "id": 12,
+            "lessonDate": "2026-12-10",
+            "topic": "커피 주문하기",
+            "sourceStyle": "韩剧/肥皂剧",
+            "passage": "（当前活跃课程学习材料快照）",
+            "cloze": [],
+            "words": [
+              { "term": "커피", "romanization": "keopi", "origin": "外来词：coffee", "explanation": "咖啡", "examples": [] }
+            ],
+            "status": "ready",
+            "model": "doubao-seed-evolving",
+            "errorCode": "",
+            "completed": false,
+            "createdAt": "2026-12-10T03:05:00.000Z",
+            "isActive": true,
+            "userRequest": ""
+          }
+        ]
+      }
     }
   ]
 }

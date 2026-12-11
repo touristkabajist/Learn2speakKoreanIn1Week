@@ -37,3 +37,20 @@ test('导师系统提示词包含母语、界面语言与韩语教学约束', ()
   const beginnerPrompt = buildTutorSystemPrompt('English', 'en', null);
   assert.match(beginnerPrompt, /zero|零基础/);
 });
+
+test('导师系统提示词在提供课程偏好时注入来源标签与补充偏好，缺省时不追加', () => {
+  const prompt = buildTutorSystemPrompt('中文', 'zh-CN', null, {
+    sources: ['drama', 'topik', 'unknown-source'],
+    note: '想要更多日常对话',
+  });
+  assert.match(prompt, /Learning content preferences/);
+  assert.match(prompt, /韩语肥皂剧\/韩剧/);
+  assert.match(prompt, /TOPIK 真题/);
+  assert.match(prompt, /unknown-source/);
+  assert.match(prompt, /想要更多日常对话/);
+
+  const empty = buildTutorSystemPrompt('中文', 'zh-CN', null, { sources: [], note: '   ' });
+  assert.doesNotMatch(empty, /Learning content preferences/);
+  const legacy = buildTutorSystemPrompt('中文', 'zh-CN', null);
+  assert.doesNotMatch(legacy, /Learning content preferences/);
+});

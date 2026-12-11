@@ -502,3 +502,98 @@ input, textarea, select { font: inherit; }
 .round-entry-romaji { color: var(--wb-muted); font-size: 12px; flex: 1; min-width: 80px; }
 .round-entry-detail { padding: 12px 14px; }
 .round-entry-detail .word-detail { margin-bottom: 10px; }
+
+/* ---------- 设置：Token 用量表 ---------- */
+.token-usage-card .field-hint { margin-bottom: 14px; }
+.token-table-wrap {
+  overflow-x: auto; border: 1px solid var(--wb-border); border-radius: 12px;
+  background: var(--surface-soft);
+}
+.token-table { width: 100%; border-collapse: collapse; min-width: 640px; font-size: 13px; }
+.token-table th, .token-table td {
+  padding: 10px 12px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--wb-border);
+}
+.token-table th {
+  font-size: 12px; color: var(--wb-muted); font-weight: 700;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.token-table tbody tr:last-child td { border-bottom: none; }
+.token-table tbody tr:hover { background: var(--rose-soft); }
+.token-num { text-align: right; font-variant-numeric: tabular-nums; }
+.token-total { font-weight: 800; color: var(--rose); }
+.token-time { color: var(--wb-muted); font-variant-numeric: tabular-nums; }
+.token-model { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.token-status-cell { display: inline-flex; align-items: center; gap: 8px; }
+.token-error-code {
+  font-size: 11px; color: var(--danger); background: rgba(214, 69, 69, 0.1);
+  padding: 2px 8px; border-radius: 999px; max-width: 160px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* ---------- Token 用量：多选与删除确认 ---------- */
+.token-table { min-width: 760px; }
+.token-check-col { width: 40px; text-align: center; white-space: nowrap; }
+.token-table input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--rose); cursor: pointer; vertical-align: middle; }
+.token-row-selected td { background: var(--rose-soft); }
+.icon-danger-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent;
+  background: transparent; color: var(--wb-muted); transition: color 0.15s ease, background 0.15s ease;
+}
+.icon-danger-btn:hover { color: var(--danger); background: rgba(214, 69, 69, 0.12); }
+.icon-danger-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.token-bulk-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 12px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: rgba(214, 69, 69, 0.08); font-weight: 700; color: var(--ink);
+}
+.btn-danger {
+  background: linear-gradient(135deg, var(--danger), color-mix(in srgb, var(--danger) 78%, #7a1f1f));
+  color: #fff; border-color: transparent;
+}
+.btn-danger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(214, 69, 69, 0.28); }
+.btn-sm { min-height: 32px; padding: 6px 14px; font-size: 13px; }
+.token-notice {
+  margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+  color: var(--success); background: rgba(47, 158, 110, 0.12); border: 1px solid rgba(47, 158, 110, 0.3);
+}
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
+  background: rgba(20, 24, 34, 0.48); backdrop-filter: blur(3px);
+  animation: token-modal-in 0.16s ease-out;
+}
+.confirm-dialog {
+  width: min(420px, 100%); background: var(--surface); border: 1px solid var(--wb-border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px;
+}
+.confirm-title { margin: 0 0 10px; font-size: 16px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.confirm-message { margin: 0 0 16px; color: var(--wb-text); font-size: 14px; line-height: 1.6; }
+.confirm-error {
+  margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px;
+  color: var(--danger); background: rgba(214, 69, 69, 0.1); border: 1px solid rgba(214, 69, 69, 0.3);
+}
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@keyframes token-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay { animation: none; }
+}
+
+/* ---------- 每日课程：历史回看与需求重生成 ---------- */
+.lesson-history-card { padding-bottom: 14px; }
+.lesson-history-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.lesson-history-chip {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 260px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--wb-border);
+  background: var(--surface-soft); color: var(--wb-muted); font-weight: 700; font-size: 13px;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.lesson-history-chip:hover:not(:disabled) { transform: translateY(-1px); color: var(--ink); background: var(--rose-soft); }
+.lesson-history-chip.active {
+  border-color: color-mix(in srgb, var(--rose) 35%, transparent);
+  background: var(--rose-soft); color: var(--rose); cursor: default;
+}
+.lesson-history-time { font-variant-numeric: tabular-nums; font-size: 12px; opacity: 0.85; white-space: nowrap; }
+.lesson-history-topic { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-history-request { margin: 8px 0 0; font-size: 13px; color: var(--wb-muted); word-break: break-word; }
+.lesson-regen-card .text-area { width: 100%; resize: vertical; }

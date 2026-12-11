@@ -9,6 +9,7 @@ import {
   type NativeClassifyDTO,
 } from '../contracts/domain';
 import { ensureKoreanSkill, listSkills, nowIso, setSetting, todayKey, type Db } from './db';
+import { createTokenLedger } from './token-ledger';
 import { analyzeOnboarding, classifyNativeLanguage } from './llm-service';
 import { mapNativeToUiLocale } from './locale-map';
 
@@ -18,9 +19,10 @@ function invalid(message: string, code: string): never {
 
 export function registerOnboardingRoute(app: WorkbenchServer): void {
   // 欢迎向导第一问：把用户的自由文本母语回答分类为单一/歧义/小众三种走向。分类只读不落库，最终以提交为准。
-  app.route('POST', '/api/onboarding/classify-native', async ({ body, host }) => {
+  app.route('POST', '/api/onboarding/classify-native', async ({ body, database, host }) => {
     if (!isClassifyInput(body)) throw invalid('母语回答需要非空文本', 'ONBOARDING_INPUT_INVALID');
-    const classification = await classifyNativeLanguage(host, body.text.trim());
+    const ledger = createTokenLedger(database);
+    const classification = await classifyNativeLanguage(host, body.text.trim(), ledger);
     const candidates: NativeCandidateDTO[] = classification.candidates.map(candidate => ({
       code: candidate.code,
       label: candidate.label,
@@ -39,12 +41,13 @@ export function registerOnboardingRoute(app: WorkbenchServer): void {
   app.route('POST', '/api/onboarding', async ({ body, database, host }) => {
     if (!isOnboardingInput(body)) throw invalid('引导回答字段格式不正确', 'ONBOARDING_INPUT_INVALID');
     const db: Db = database;
+    const ledger = createTokenLedger(db);
     const otherText = body.otherText.trim();
     const confirmed = body.nativeCode && body.nativeLabel
       ? { code: body.nativeCode.trim(), label: body.nativeLabel.trim() }
       : undefined;
     const freeText = body.nativeText?.trim() ?? confirmed?.label ?? '';
-    const analysis = await analyzeOnboarding(host, freeText, otherText, confirmed);
+    const analysis = await analyzeOnboarding(host, freeText, otherText, confirmed, ledger);
     const stamp = nowIso();
     const uiLanguage = mapNativeToUiLocale(analysis.nativeLanguage);
 

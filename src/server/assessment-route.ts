@@ -28,6 +28,7 @@ import {
 } from './db';
 import { buildLessonContext } from './lesson-route';
 import { generateWeeklyTest, resolveModelId } from './llm-service';
+import { createTokenLedger } from './token-ledger';
 import { buildSkillTrend, buildStats, listWords, topikLevel } from './progress';
 import { synthesizeListeningAudio } from './speech-service';
 
@@ -95,7 +96,7 @@ export function registerAssessmentRoute(app: WorkbenchServer, resources: Workben
     const recentTerms = termRows.map(row => (isRecord(row) ? String(row.term ?? '') : '')).filter(Boolean);
     const topicRows = db.prepare('SELECT topic FROM daily_lesson ORDER BY lesson_date DESC LIMIT 5').all() as unknown[];
     const recentTopics = topicRows.map(row => (isRecord(row) ? String(row.topic ?? '') : '')).filter(Boolean);
-    const test: TestDTO = await generateWeeklyTest(host, modelId, ctx, recentTerms, recentTopics);
+    const test: TestDTO = await generateWeeklyTest(host, modelId, ctx, recentTerms, recentTopics, createTokenLedger(db));
     // 听力题 TTS：语音模型不可用时逐题降级为 audioPath=null，不阻断测评。
     await synthesizeListeningAudio(host, resources, test.questions);
     const active: ActiveTest = { at: nowIso(), questions: test.questions, model: test.model, fallback: test.fallback };

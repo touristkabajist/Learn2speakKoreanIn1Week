@@ -1,6 +1,6 @@
 // ABOUTME: i18n 聚合入口：8 语言词典、母语名称选项与文案查找，组件只依赖本模块。
 
-import type { Locale } from '../../contracts/domain';
+import type { Locale, TokenUsageKind } from '../../contracts/domain';
 import { zhCN, type Messages } from './zh-CN';
 import { en } from './en';
 import { ja } from './ja';
@@ -52,4 +52,17 @@ export function corpusLabelKey(key: string): MessageKey {
     drama: 'corpusDrama',
   };
   return map[key as CorpusKey] ?? 'corpusTopik';
+}
+
+const TOKEN_KIND_LABEL_KEYS: Record<TokenUsageKind, MessageKey> = {
+  onboarding_classify: 'tokenKindOnboardingClassify',
+  onboarding_analysis: 'tokenKindOnboardingAnalysis',
+  daily_lesson: 'tokenKindDailyLesson',
+  weekly_test: 'tokenKindWeeklyTest',
+  practice_chat: 'tokenKindPracticeChat',
+  focus_check: 'tokenKindFocusCheck',
+};
+
+export function tokenKindLabelKey(kind: TokenUsageKind): MessageKey {
+  return TOKEN_KIND_LABEL_KEYS[kind] ?? 'tokenKindDailyLesson';
 }

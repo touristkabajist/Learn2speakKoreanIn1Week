@@ -117,15 +117,3 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
-
-export function StatTile({ label, value, suffix }: { label: string; value: string | number; suffix?: string }) {
-  return (
-    <div className="stat-tile">
-      <span className="stat-value">
-        {value}
-        {suffix && <small>{suffix}</small>}
-      </span>
-      <span className="stat-label">{label}</span>
-    </div>
-  );
-}

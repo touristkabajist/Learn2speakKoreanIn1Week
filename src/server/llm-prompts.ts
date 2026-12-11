@@ -1,4 +1,6 @@
-// ABOUTME: LLM 提示词与 JSON Schema 集中维护，按引导分析、每日课程、每周测评三个场景构造。
+// ABOUTME: LLM 提示词集中维护，按引导画像分析、每日课程、每周测评三个场景构造。
+// 每日课程自 0.10.0 起改用 streamText 流式生成（见 llm-stream.ts），Host 不再做 JSON Schema 校验，
+// 课程结构约束由本文件提示词与 llm-service.ts 的 validateLesson 双重门禁承担。
 
 import type { SkillDTO } from '../contracts/domain';
 import type { LessonContext } from './llm-service';
@@ -73,55 +75,6 @@ export const onboardingSchema: Record<string, unknown> = {
   },
 };
 
-export const lessonSchema: Record<string, unknown> = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['topic', 'sourceStyle', 'passage', 'cloze', 'words'],
-  properties: {
-    topic: { type: 'string' },
-    sourceStyle: { type: 'string' },
-    passage: { type: 'string', minLength: 180, maxLength: 600 },
-    cloze: {
-      type: 'array', minItems: 3, maxItems: 8,
-      items: {
-        type: 'object', additionalProperties: false,
-        required: ['blankId', 'sentence', 'answer', 'hint'],
-        properties: {
-          blankId: { type: 'string' },
-          sentence: { type: 'string', description: '必须摘自 passage 的原句，目标词替换为 ____' },
-          answer: { type: 'string', description: '被挖空的韩语目标词' },
-          hint: { type: 'string', description: '用用户母语给出的词义提示' },
-        },
-      },
-    },
-    words: {
-      type: 'array', minItems: 4, maxItems: 8,
-      items: {
-        type: 'object', additionalProperties: false,
-        required: ['term', 'romanization', 'origin', 'explanation', 'examples'],
-        properties: {
-          term: { type: 'string' },
-          romanization: { type: 'string' },
-          origin: { type: 'string', description: '借入源/词源，如汉字词、固有词、外来词' },
-          explanation: { type: 'string', description: '用用户母语撰写的释义' },
-          examples: {
-            type: 'array', minItems: 2, maxItems: 4,
-            items: {
-              type: 'object', additionalProperties: false,
-              required: ['korean', 'translation', 'note'],
-              properties: {
-                korean: { type: 'string' },
-                translation: { type: 'string', description: '用户母语翻译' },
-                note: { type: 'string', description: '简短语法点说明' },
-              },
-            },
-          },
-        },
-      },
-    },
-  },
-};
-
 export const testSchema: Record<string, unknown> = {
   type: 'object',
   additionalProperties: false,
@@ -177,14 +130,20 @@ export function buildLessonPrompt(ctx: LessonContext): string {
     `韩语当前水平：${levelBand(ctx.korean)}，四维分 听${ctx.korean.listening}/读${ctx.korean.reading}/写${ctx.korean.writing}/说${ctx.korean.speaking}。`,
     `语料风格来源：${corpus}。用户补充偏好：${ctx.corpusNote || '无'}。`,
     `已学过的主题（避免重复）：${past}。`,
+    // 用户在重新生成时提出的具体学习需求，仅在存在时注入，缺省保持原有提示词结构。
+    ...(ctx.userRequest ? [`学习者本次重新生成时提出的具体需求：${ctx.userRequest}。请优先围绕该需求选择题材与场景，并满足下述全部难度与格式要求。`] : []),
     '内容要求：',
-    '1. passage 是一段 260-360 个韩文字符的连贯材料，题材与语料来源风格一致，难度匹配当前水平。',
+    // 精简输出体量：短文 + 固定 4 新词 + 每词 1-2 例句 + 3-4 挖空，缩短流式生成时长，降低弱网长连接中断概率。
+    '1. passage 是一段 140-220 个韩文字符的连贯短文（不超过 220 字符），题材与语料来源风格一致，难度匹配当前水平。',
     '2. 优先选择与学习者已知语言同源/相近的词汇（如中文母语者优先汉字词，英语母语者优先英语外来词），帮助迁移记忆。',
-    '3. 选 4-8 个新词制作 words；每个新词必须包含：韩文 term、罗马音 romanization、借入源 origin、用学习者母语撰写的 explanation、2-4 条例句 examples（韩文 korean、母语翻译 translation、语法点 note）。',
+    '3. 固定选 4 个新词制作 words；每个新词必须包含：韩文 term、罗马音 romanization、借入源 origin、用学习者母语撰写的简短 explanation、1-2 条例句 examples（韩文 korean、母语翻译 translation、简短语法点 note）。',
     '4. 新词讲解参照此格式：학교（hakgyo），读音标注 학(hak)+교(gyo)，借入源写明汉字词/固有词/外来词及来源，母语解释说明词义与使用场景，例句附语法点。',
-    '5. cloze 为 3-8 道挖空题：sentence 必须是 passage 中出现的原句，把目标词替换为 ____，answer 为该韩语目标词，hint 用学习者母语给词义提示。',
+    '5. cloze 为 3-4 道挖空题：sentence 必须是 passage 中出现的原句，把目标词替换为 ____，answer 为该韩语目标词，hint 用学习者母语给词义提示。',
     `6. 所有解释、翻译、提示一律使用学习者母语（${ctx.nativeLabel}）撰写；韩文部分保持韩语原文。`,
-    '7. 只输出符合 schema 的 JSON。',
+    // 流式通道无 Host 结构校验，必须要求纯 JSON 输出，由服务端 extractJsonObjectText + validateLesson 双重门禁兜底。
+    '7. 只输出符合上述结构的 JSON 对象本身，不要 Markdown 代码块、注释或任何额外文字。',
+    // 显式键名骨架：无 Host Schema 强制时防止模型自造 lesson_title/level 等键名导致结构校验失败。
+    '8. JSON 顶层键必须严格为 topic、sourceStyle、passage、cloze、words，嵌套键严格按此骨架：{"topic":"主题名","sourceStyle":"语料来源风格","passage":"韩文短文","cloze":[{"blankId":"c1","sentence":"含 ____ 的 passage 原句","answer":"韩语目标词","hint":"母义词义提示"}],"words":[{"term":"韩文词","romanization":"罗马音","origin":"借入源","explanation":"母语释义","examples":[{"korean":"韩语例句","translation":"母语翻译","note":"简短语法点"}]}]}。',
   ].join('\n');
 }
 

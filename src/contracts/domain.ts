@@ -7,6 +7,7 @@ export * from './primitives.ts';
 export * from './device.ts';
 export * from './practice.ts';
 export * from './review.ts';
+export * from './token-usage.ts';
 
 export type Locale = 'zh-CN' | 'en' | 'ja' | 'ko' | 'es' | 'fr' | 'de' | 'ru';
 export type SkillSource = 'onboarding' | 'auto' | 'test';
@@ -191,6 +192,50 @@ export interface TestSubmitDTO {
 
 export interface LessonCompletionDTO {
   clozeAnswers: Array<{ blankId: string; answer: string }>;
+}
+
+/** 历史回看用词条快照：不含 SRS 调度字段，内容来自生成时落库的 words_json 快照。 */
+export interface LessonHistoryWordDTO {
+  term: string;
+  romanization: string;
+  origin: string;
+  explanation: string;
+  examples: ExampleDTO[];
+}
+
+/** 当日课程历史条目：归档行来自 daily_lesson_history，活跃行来自 daily_lesson，两者同构输出。 */
+export interface LessonHistoryEntryDTO {
+  /** 复合键：active:<daily_lesson.id> 或 history:<daily_lesson_history.id>，供列表渲染与视图切换。 */
+  key: string;
+  id: number;
+  lessonDate: string;
+  topic: string;
+  sourceStyle: string;
+  passage: string;
+  cloze: ClozeItemDTO[];
+  words: LessonHistoryWordDTO[];
+  status: LessonStatus;
+  model: string;
+  errorCode: string;
+  completed: boolean;
+  createdAt: string;
+  isActive: boolean;
+  userRequest: string;
+}
+
+export interface LessonHistoryDTO {
+  lessons: LessonHistoryEntryDTO[];
+}
+
+/** 重新生成入参：userRequest 可选，为用户自然语言描述的学习需求；缺省或空串等价于无需求重生成。 */
+export interface LessonRegenerateInputDTO {
+  userRequest?: string;
+}
+
+export function isLessonRegenerateInput(value: unknown): value is LessonRegenerateInputDTO {
+  if (!isRecord(value)) return false;
+  if (!('userRequest' in value)) return true;
+  return value.userRequest === undefined || typeof value.userRequest === 'string';
 }
 
 export interface OnboardingInputDTO {

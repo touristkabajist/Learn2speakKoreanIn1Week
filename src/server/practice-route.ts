@@ -1,4 +1,4 @@
-// ABOUTME: 练习模块路由：AI 韩语导师聊天、语音转写、文件上传与回放，历史与附件持久化，每 5 轮焦点检测。
+// ABOUTME: 练习模块路由：AI 韩语导师聊天（系统提示词注入课程偏好）、语音转写、文件上传与回放，历史与附件持久化，每 5 轮焦点检测。
 
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -18,6 +18,7 @@ import {
 } from '../contracts/domain';
 import { getKoreanSkill, getSettings, nowIso, type Db } from './db';
 import { resolveModelId } from './llm-service';
+import { createTokenLedger, recordLlmFailure, recordLlmSuccess } from './token-ledger';
 import { buildTutorSystemPrompt, isFocusCheckTurn, noulScore } from './practice-utils';
 import { classifyAttachmentKind, decodeBase64Payload, isSafeRelativePath, mimeForExtension, safeStoredName, truncateText } from './practice-media';
 
@@ -132,6 +133,7 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
   app.route('POST', '/api/practice/chat', async ({ body, database, host }) => {
     if (!isPracticeChatInput(body)) throw invalid('练习消息需要文本或附件', 'PRACTICE_INPUT_INVALID');
     const db: Db = database;
+    const ledger = createTokenLedger(db);
     const attachments = (Array.isArray(body.attachments) ? body.attachments : []).slice(0, MAX_ATTACHMENTS)
       .map(attachment => ({ ...attachment }));
     const text = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : '';
@@ -185,7 +187,10 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
       ? { role: 'user', content: contentParts }
       : { role: 'user', content: textChunks.join('\n\n') };
     const messages: ChatMessage[] = [
-      { role: 'system', content: buildTutorSystemPrompt(nativeLabel, settings.uiLanguage, korean) },
+      { role: 'system', content: buildTutorSystemPrompt(nativeLabel, settings.uiLanguage, korean, {
+        sources: settings.corpusSources,
+        note: settings.corpusNote,
+      }) },
       ...history.slice(0, -1).map((message): ChatMessage => ({ role: message.role, content: message.content })),
       userMessage,
     ];
@@ -194,6 +199,7 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
     try {
       result = await host.llm.generateText(modelId ? { model: modelId, messages } : { messages });
     } catch (error) {
+      recordLlmFailure(ledger, 'practice_chat', error);
       // 当前模型不支持视觉输入时，自动降级为纯文本对话，避免整条消息失败。
       const code = isRecord(error) && typeof error.code === 'string' ? error.code : '';
       if (!hasImageParts || (code !== 'LLM_IMAGE_INPUT_UNSUPPORTED' && code !== 'LLM_HTTP_400')) throw error;
@@ -208,6 +214,7 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
       ];
       result = await host.llm.generateText(modelId ? { model: modelId, messages: fallbackMessages } : { messages: fallbackMessages });
     }
+    recordLlmSuccess(ledger, 'practice_chat', result);
     const replyText = result.text.trim();
 
     let reminder = false;
@@ -223,8 +230,10 @@ export function registerPracticeRoute(app: WorkbenchServer, resources: Workbench
             },
           },
         });
+        recordLlmSuccess(ledger, 'focus_check', decision);
         reminder = noulScore(decision.answers.korean_focus) < 0.5;
-      } catch {
+      } catch (error) {
+        recordLlmFailure(ledger, 'focus_check', error);
         reminder = false;
       }
     }

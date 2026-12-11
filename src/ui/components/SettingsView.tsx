@@ -1,4 +1,4 @@
-// ABOUTME: 设置：宿主模型目录切换、界面语言、语料来源偏好与自然语言补充偏好。
+// ABOUTME: 设置：宿主模型目录切换、界面语言、课程偏好（语料来源与自然语言补充，卡内独立提交）与设备权限管理。
 
 import { useEffect, useState } from 'react';
 import { Check, Cpu, Languages, LibraryBig, Mic, SlidersHorizontal, Volume2 } from 'lucide-react';
@@ -7,6 +7,7 @@ import type { BootstrapDTO, Locale, SettingsDTO } from '../../contracts/domain';
 import { CORPUS_KEYS, corpusLabelKey, LOCALE_OPTIONS, type MessageKey } from '../i18n';
 import { Card, ErrorBanner, PrimaryButton, Spinner, Tag } from './ui';
 import { MicTester } from './MicTester';
+import { TokenUsageCard } from './TokenUsageCard';
 import { updateDeviceSettings, useDeviceSettings } from '../device-store';
 
 type TFunc = (key: MessageKey) => string;
@@ -32,6 +33,9 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
   const device = useDeviceSettings();
   const [volume, setVolume] = useState(device.volume);
   const [deviceSaved, setDeviceSaved] = useState(false);
+  // 课程偏好卡的独立提交状态：只提交 corpusSources/corpusNote，与底部全局保存互不干扰。
+  const [prefSaving, setPrefSaving] = useState(false);
+  const [prefSaved, setPrefSaved] = useState(false);
 
   useEffect(() => {
     setVolume(device.volume);
@@ -68,6 +72,7 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
 
   const toggleCorpus = (key: string) => {
     setSaved(false);
+    setPrefSaved(false);
     setForm(prev => {
       const exists = prev.corpusSources.includes(key);
       return {
@@ -93,6 +98,24 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
       setError(err instanceof ApiError ? err.message : t('errorGeneric'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  // 课程偏好局部提交：PUT /api/settings 支持补丁语义，只持久化学习偏好，不触碰界面语言与模型选择。
+  const submitPreferences = async () => {
+    setPrefSaving(true);
+    setError(null);
+    try {
+      await api.put<SettingsDTO>('/api/settings', {
+        corpusSources: form.corpusSources,
+        corpusNote: form.corpusNote,
+      });
+      setPrefSaved(true);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('errorGeneric'));
+    } finally {
+      setPrefSaving(false);
     }
   };
 
@@ -141,6 +164,7 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
 
       <Card>
         <h3 className="section-title"><LibraryBig size={17} aria-hidden="true" /> {t('setCorpus')}</h3>
+        <p className="field-hint">{t('setCorpusHint')}</p>
         <div className="corpus-chips">
           {CORPUS_KEYS.map(key => {
             const active = form.corpusSources.includes(key);
@@ -164,8 +188,13 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
           rows={3}
           value={form.corpusNote}
           placeholder={t('setCorpusNotePlaceholder')}
-          onChange={event => { setSaved(false); setForm(prev => ({ ...prev, corpusNote: event.target.value })); }}
+          onChange={event => { setSaved(false); setPrefSaved(false); setForm(prev => ({ ...prev, corpusNote: event.target.value })); }}
         />
+        <div className="action-row">
+          <PrimaryButton onClick={() => void submitPreferences()} disabled={prefSaving}>
+            {prefSaved ? <><Check size={15} aria-hidden="true" /> {t('saved')}</> : prefSaving ? t('loading') : t('submit')}
+          </PrimaryButton>
+        </div>
       </Card>
 
       <Card>
@@ -208,6 +237,8 @@ export function SettingsView({ boot, t, reload }: SettingsViewProps) {
         <MicTester t={t} />
         {deviceSaved && <p className="device-saved" role="status">✓ {t('saved')}</p>}
       </Card>
+
+      <TokenUsageCard t={t} />
 
       <Card className="credits-card">
         <p className="field-hint">💡 {t('setCreditsHint')}</p>
