@@ -39,21 +39,6 @@ export function makeT(locale: Locale): (key: MessageKey) => string {
   return (key: MessageKey) => dictionaries[locale]?.[key] ?? dictionaries['zh-CN'][key] ?? key;
 }
 
-export const CORPUS_KEYS = ['topik', 'ebs', 'jtbc', 'yonhap', 'movie', 'drama'] as const;
-export type CorpusKey = (typeof CORPUS_KEYS)[number];
-
-export function corpusLabelKey(key: string): MessageKey {
-  const map: Record<CorpusKey, MessageKey> = {
-    topik: 'corpusTopik',
-    ebs: 'corpusEbs',
-    jtbc: 'corpusJtbc',
-    yonhap: 'corpusYonhap',
-    movie: 'corpusMovie',
-    drama: 'corpusDrama',
-  };
-  return map[key as CorpusKey] ?? 'corpusTopik';
-}
-
 const TOKEN_KIND_LABEL_KEYS: Record<TokenUsageKind, MessageKey> = {
   onboarding_classify: 'tokenKindOnboardingClassify',
   onboarding_analysis: 'tokenKindOnboardingAnalysis',
@@ -61,6 +46,7 @@ const TOKEN_KIND_LABEL_KEYS: Record<TokenUsageKind, MessageKey> = {
   weekly_test: 'tokenKindWeeklyTest',
   practice_chat: 'tokenKindPracticeChat',
   focus_check: 'tokenKindFocusCheck',
+  preference_extract: 'tokenKindPreferenceExtract',
 };
 
 export function tokenKindLabelKey(kind: TokenUsageKind): MessageKey {

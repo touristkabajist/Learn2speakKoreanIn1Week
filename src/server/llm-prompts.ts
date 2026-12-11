@@ -12,6 +12,8 @@ export const CORPUS_SOURCE_LABELS: Record<string, string> = {
   yonhap: '韩联社新闻',
   movie: '韩语电影',
   drama: '韩语肥皂剧/韩剧',
+  lyrics: '韩语歌词',
+  kpop: 'KPOP',
 };
 
 export const classifySchema: Record<string, unknown> = {
@@ -44,6 +46,39 @@ export function buildClassifyPrompt(text: string): string {
     '2. 提到多种语言且无法确定哪一种是最熟悉的母语 → kind=ambiguous，languages 列出全部候选（按熟悉可能性排序）。',
     '3. 语言非常小众、无法识别或回答与语言无关 → kind=unknown，languages 返回空数组。',
     '4. 只输出符合 schema 的 JSON。',
+  ].join('\n');
+}
+
+// ---------- 课程偏好：自然语言 → 语料来源标签提取 ----------
+
+export const corpusExtractSchema: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sources', 'reasoning'],
+  properties: {
+    sources: {
+      type: 'array',
+      maxItems: 10,
+      items: { type: 'string', enum: Object.keys(CORPUS_SOURCE_LABELS) },
+      description: '从用户自然语言偏好中提取的语料来源标签键，可多选；无匹配时返回空数组',
+    },
+    reasoning: { type: 'string', description: '一句话说明推断依据，引用用户原文中的关键表述' },
+  },
+};
+
+export function buildCorpusExtractPrompt(note: string): string {
+  const catalog = Object.entries(CORPUS_SOURCE_LABELS)
+    .map(([key, label]) => `- ${key}：${label}`)
+    .join('\n');
+  return [
+    '你是韩语学习应用的偏好分析助手。用户用自然语言描述学习内容偏好，请从中提取匹配的语料来源标签。',
+    `可选标签键与含义：\n${catalog}`,
+    '判定规则：',
+    '1. 只允许输出上面列出的标签键，可多选；韩剧、肥皂剧、电视剧类内容统一归为 drama；歌词、通过歌曲学韩语归为 lyrics；KPOP/K-POP/偶像歌曲归为 kpop。',
+    '2. 提到考试、真题、TOPIK 备考归为 topik；EBS 归 ebs；JTBC 归 jtbc；韩联社/연합뉴스 归 yonhap；电影归 movie。',
+    '3. 用户没有提到任何语料来源时 sources 返回空数组，不要臆造标签；reasoning 用一句话写明推断依据。',
+    `用户偏好原文：${note}`,
+    '只输出符合 schema 的 JSON。',
   ].join('\n');
 }
 

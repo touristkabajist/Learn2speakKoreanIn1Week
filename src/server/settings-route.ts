@@ -1,9 +1,11 @@
-// ABOUTME: 模型目录与应用设置路由：模型切换、界面语言、语料来源偏好。
+// ABOUTME: 模型目录与应用设置路由：模型切换、界面语言、课程偏好（自然语言经 LLM 提取语料标签）。
 
 import type { WorkbenchServer } from '../../sdk/runtime.mjs';
 import { isLocale, isSettingsPatch, type SettingsDTO } from '../contracts/domain';
 import { getSettings, setSetting } from './db';
-import { CORPUS_SOURCE_LABELS, listModelInfos } from './llm-service';
+import { extractCorpusSources, listModelInfos } from './llm-service';
+import { sanitizeCorpusSources } from './corpus-preference';
+import { createTokenLedger } from './token-ledger';
 
 function invalid(message: string, code: string): never {
   throw Object.assign(new Error(message), { code });
@@ -23,13 +25,6 @@ export function registerSettingsRoute(app: WorkbenchServer): void {
     if (body.uiLanguage !== undefined && isLocale(body.uiLanguage)) {
       next.uiLanguage = body.uiLanguage;
     }
-    if (body.corpusNote !== undefined) {
-      next.corpusNote = body.corpusNote.slice(0, 500);
-    }
-    if (body.corpusSources !== undefined) {
-      const allowed = Object.keys(CORPUS_SOURCE_LABELS);
-      next.corpusSources = [...new Set(body.corpusSources.filter(source => allowed.includes(source)))].slice(0, 10);
-    }
     if (body.modelId !== undefined) {
       if (body.modelId === null) {
         next.modelId = null;
@@ -40,6 +35,24 @@ export function registerSettingsRoute(app: WorkbenchServer): void {
         }
         next.modelId = body.modelId;
       }
+    }
+
+    if (body.corpusNote !== undefined) {
+      // 自然语言偏好是语料标签的唯一权威来源：文本变化时由宿主 LLM 提取标签（失败自动启发式降级），
+      // 文本未变化不重复调用、不计费；清空文本同时清空标签。
+      const note = body.corpusNote.slice(0, 500);
+      next.corpusNote = note;
+      if (note.trim().length === 0) {
+        next.corpusSources = [];
+      } else if (note !== current.corpusNote) {
+        const extracted = await extractCorpusSources(host, note, createTokenLedger(database));
+        next.corpusSources = extracted.sources;
+      } else {
+        next.corpusSources = current.corpusSources;
+      }
+    } else if (body.corpusSources !== undefined) {
+      // 兼容旧客户端的标签直提补丁：白名单归一、去重、上限 10 个。
+      next.corpusSources = sanitizeCorpusSources(body.corpusSources);
     }
 
     setSetting(database, 'ui_language', next.uiLanguage);

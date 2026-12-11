@@ -288,15 +288,9 @@ input, textarea, select { font: inherit; }
 .test-history small { color: var(--wb-muted); margin-left: auto; }
 
 /* ---------- 设置 ---------- */
-.model-list { display: flex; flex-direction: column; gap: 10px; }
-.model-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--wb-border); border-radius: 12px; padding: 12px 14px; background: var(--surface-soft); text-align: left; flex-wrap: wrap; }
-.model-item.active { border-color: var(--rose); background: var(--rose-soft); }
-.model-name { font-weight: 700; color: var(--ink); word-break: break-all; }
-.model-tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.corpus-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-.chip { border: 1px solid var(--wb-border); border-radius: 999px; padding: 9px 16px; background: var(--surface-soft); color: var(--wb-muted); font-weight: 700; }
-.chip.active { border-color: var(--rose); background: var(--rose-soft); color: var(--rose); }
-.credits-card .action-row { justify-content: flex-end; }
+/* 下拉框与独立保存按钮同行：下拉自适应填满，窄屏自动换行不溢出。 */
+.inline-form-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.inline-form-row .select-input { flex: 1; min-width: 0; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
@@ -557,6 +551,26 @@ input, textarea, select { font: inherit; }
 .token-notice {
   margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
   color: var(--success); background: rgba(47, 158, 110, 0.12); border: 1px solid rgba(47, 158, 110, 0.3);
+}
+/* ---------- Token 用量：日期筛选条（开始/结束原生 input[type=date]，年-月-日闭区间） ---------- */
+.token-filter-bar {
+  display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--wb-border); background: var(--surface-soft);
+}
+.token-filter-group {
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--wb-muted);
+}
+.token-date-input {
+  min-height: 36px; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid var(--wb-border); background: var(--surface);
+  color: var(--wb-text); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.token-date-input:focus { border-color: var(--rose); outline: 2px solid var(--rose); outline-offset: 2px; }
+.token-filter-sep { color: var(--wb-muted); padding-bottom: 9px; font-weight: 700; }
+.token-filter-error {
+  flex-basis: 100%; margin: 0; font-size: 13px; font-weight: 700; color: var(--danger);
 }
 .modal-overlay {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;

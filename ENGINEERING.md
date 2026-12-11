@@ -5,8 +5,8 @@
 - `src/server/index.ts` 仅组装：createWorkbenchServer + 九个路由注册器。
 - `src/server/bootstrap-route.ts`：首屏聚合 GET /api/bootstrap（引导状态、画像、能力、设置、统计）。
 - `src/server/onboarding-route.ts`：POST /api/onboarding，两问文本 → LLM 画像分析 → 事务落库。
-- `src/server/settings-route.ts`：GET /api/models（宿主文本模型目录）、PUT /api/settings（界面语言、模型、课程偏好；补丁语义支持只提交 corpusSources/corpusNote 的局部更新，设置页课程偏好卡 Submit 即走此路径）。
-- `src/server/token-usage-route.ts`：GET /api/token-usage（只读，limit 经 normalizeTokenLimit 钳制在 1-200，默认 50；from/to 日期键经 isDateKey 严格校验且起始不得晚于结束），返回同口径汇总与明细分页；POST /api/token-usage/delete 接收非空正整数 id 数组（单条删除传单元素），经 isTokenUsageDeleteInput 校验与 200 条上限截断后按 id 批量删除，返回实际删除行数。设置页 0.8.0 起不再暴露筛选入口，from/to 参数保留为 API 层能力并继续由单测覆盖。
+- `src/server/settings-route.ts`：GET /api/models（宿主文本模型目录）、PUT /api/settings（界面语言、模型、课程偏好；补丁语义支持任意字段子集的局部更新——设置页界面语言卡保存只提交 uiLanguage、AI 模型卡保存只提交 modelId、课程偏好卡 Submit 只提交 corpusNote，三条提交路径互不覆盖）。
+- `src/server/token-usage-route.ts`：GET /api/token-usage（只读，limit 经 normalizeTokenLimit 钳制在 1-200，默认 50；from/to 日期键经 isDateKey 严格校验且起始不得晚于结束），返回同口径汇总与明细分页；POST /api/token-usage/delete 接收非空正整数 id 数组（单条删除传单元素），经 isTokenUsageDeleteInput 校验与 200 条上限截断后按 id 批量删除，返回实际删除行数。0.11.0 起设置页恢复年月日筛选入口：开始/结束两个原生 input[type=date]（取值为 '' 或 YYYY-MM-DD）经 src/ui/token-usage-filter.ts 纯函数归一为 from/to 闭区间参数透传，逆序区间在前端拦截不发请求；from/to 参数继续由单测覆盖。
 - `src/server/lesson-route.ts`：GET /api/lesson/today（首次访问实时生成并缓存活跃课程）、POST /api/lesson/regenerate（归档式重生成：isLessonRegenerateInput 校验 userRequest 可选自然语言需求，截 500 字；当前活跃课程整行快照写入 daily_lesson_history 后删除并生成新版本，已完成课程仍报 LESSON_ALREADY_COMPLETED）、GET /api/lesson/history（当日归档版本按 id 升序 + 活跃课程置尾的同构 DTO，words_json 快照缺失时回退 word 表 JOIN 还原）、POST /api/lesson/complete（挖空权威评分）。buildLessonContext 接收可选 userRequest 并透传提示词。
 - `src/server/review-route.ts`：GET /api/review/queue（scope=due|all，返回 words/today/scope/total/dueCount；到期按到期时间优先，全量经 review-queue 按熟悉度从低到高排序）、GET /api/review/round-summary（按 day 键聚合当日 review_log 并 JOIN word 还原词条详情，非法日期返回 REVIEW_DAY_INVALID）、POST /api/review/submit（四档评分驱动 scheduleReview 推进 SRS 并写 review_log）。
 - `src/server/review-queue.ts`：复习纯函数（无运行时内部依赖、可独立单测）——sortWordsByFamiliarity（new/learning/mastered 优先级 + reps/dueDate/id 兜底）、filterDueWords、summarizeReviewDay（总数/答对/四档评分桶）。
@@ -26,13 +26,14 @@
 - `src/server/db.ts`：日期键、设置 JSON 读写、技能行映射、活动聚合、连续打卡。
 - `src/contracts/domain.ts`：跨端 DTO 与 unknown 运行时校验，浏览器与服务端共用，不依赖 Node/Host SDK；设备/练习/复习/Token 用量契约按职责拆到同目录 primitives.ts（isRecord/asString/asNumber）、device.ts、practice.ts、review.ts、token-usage.ts，domain 统一再导出保持历史导入路径不变。
 - `src/server/locale-map.ts`：母语 BCP-47 代码到界面语言的纯函数映射（8 语种，不支持回退英语），引导完成后由 onboarding-route 写入 setting.ui_language，实现“确认母语后界面以母语呈现”。
-- `src/ui/i18n/`：按语言分文件的 8 套词典（zh-CN 为基准并导出 Messages 类型，其余语种同构），index.ts 聚合 makeT、LOCALE_OPTIONS 与语料标签键；组件只依赖该聚合入口。Onboarding 确认母语后用 makeT(candidate.uiLocale) 即时构造母语词典 tActive，第二问气泡、输入占位、提交按钮、分析等待与结果页全部以用户最熟悉的语言呈现，无需等待服务端切换全局界面语言。
+- `src/ui/i18n/`：按语言分文件的 8 套词典（zh-CN 为基准并导出 Messages 类型，其余语种同构），index.ts 聚合 makeT、LOCALE_OPTIONS 与 Token 用量场景文案键（tokenKindLabelKey）；组件只依赖该聚合入口。Onboarding 确认母语后用 makeT(candidate.uiLocale) 即时构造母语词典 tActive，第二问气泡、输入占位、提交按钮、分析等待与结果页全部以用户最熟悉的语言呈现，无需等待服务端切换全局界面语言。
 - `src/ui/`：App 外壳（启动时 initDeviceStore 拉取设备设置）+ Onboarding/Dashboard/LessonView/ReviewView/AssessmentView/SettingsView 六个视图，RadarChart 纯 SVG。页面只经 sdk/browser 的 page.fetch 调用本 App API。
 - `src/ui/device-store.ts`：useSyncExternalStore 全局设备设置 store，updateDeviceSettings 以服务端归一化返回为唯一可信状态，音量/麦克风变更实时广播给全部播放与录音组件。
 - `src/ui/components/AudioPlayButton.tsx`：听力播放按钮，Host TTS 音频优先（volume 跟随设备音量系数），audioPath 缺失时降级浏览器 speechSynthesis 韩语朗读，两者均不可用才显示不可用提示。
 - `src/ui/components/SpeakingMicButton.tsx`：口语题 MediaRecorder 录音 → /api/test/voice 转写回填文本答案，转写失败不阻断手动输入；micEnabled=false 时禁用。
 - `src/ui/components/MicTester.tsx`：设置页话筒测试，Web Audio AnalyserNode 实时电平表 + 本地试录回放（不写库不上传）+ permissions.query 麦克风权限状态展示。
-- `src/ui/components/TokenUsageCard.tsx`：设置页 Token 用量卡，拉取 /api/token-usage 渲染纯流水表格（选择框 + 时间/场景/模型/输入/输出/合计/状态/删除九列），含加载、失败重试与空态；场景文案经 i18n tokenKindLabelKey 映射，状态三态 Tag 着色。表格复选框支持单选与全选（ref 驱动半选态），行内垃圾桶按钮单条删除、批量操作条多选删除；删除动作统一经自定义确认弹窗（确认删除/取消，ESC 与遮罩点击等同取消，删除失败在弹窗内报错且不关闭）。0.8.0 起不再渲染年/月/日筛选条与汇总统计瓷砖，组件只发无 from/to 的列表请求，卡内信息全部表格化。
+- `src/ui/components/TokenUsageCard.tsx`：设置页 Token 用量卡，拉取 /api/token-usage 渲染纯流水表格（选择框 + 时间/场景/模型/输入/输出/合计/状态/删除九列），含加载、失败重试与空态；场景文案经 i18n tokenKindLabelKey 映射，状态三态 Tag 着色。表格复选框支持单选与全选（ref 驱动半选态），行内垃圾桶按钮单条删除、批量操作条多选删除；删除动作统一经自定义确认弹窗（确认删除/取消，ESC 与遮罩点击等同取消，删除失败在弹窗内报错且不关闭）。0.11.0 起表格上方新增开始/结束日期筛选条（两个原生 input[type=date]，留空=该侧不限制），查询/重置按钮、逆序区间行内报错且不发请求、筛选空态与全表空态分流；草稿输入与 applied 筛选分离，点击 Search 才把归一后的 from/to 写入 applied 并触发重新拉取，组件按 applied 构造查询路径并以请求序号丢弃过期响应，保证筛选框取值与流水数据严格联动；汇总统计瓷砖不渲染，卡内信息保持全部表格化。筛选纯函数抽到 src/ui/token-usage-filter.ts（normalizeDateInput、isValidDateKey、isDateRangeValid、hasDateFilter、buildTokenUsagePath），无 React 依赖可被 node --test 直接加载。
+- `src/ui/components/SettingsView.tsx`：设置页卡片视图。0.12.0 起无全局保存按钮——界面语言卡（原生下拉 + 同行右侧独立保存按钮，局部补丁只发 uiLanguage，保存后 reload 触发 App 以新 locale 重渲染）与 AI 模型卡（模型目录由按钮列表改为原生下拉，空值选项映射 modelId=null 跟随宿主默认模型，选项文本内联来源/web/默认标记，右侧独立保存按钮局部补丁只发 modelId，非法模型由服务端 MODEL_NOT_IN_CATALOG 拦截）各自维护独立 saving/saved 状态；原底部计费提示并入模型卡 field-hint。课程偏好卡 Submit（corpusNote 局部提交）、设备设置自动保存（音量 300ms 防抖、麦克风开关即时，走 /api/device/settings）与 TokenUsageCard 行为不变。
 
 ## 持久化对象（migrations/0002_korean_learning.sql、0003_practice_chat.sql、0004_practice_attachments.sql、0005_token_usage.sql、0006_lesson_history.sql）
 
@@ -47,6 +48,6 @@ profile（单行画像）、language_skill（每语言四维分）、setting（J
 ## 验证方法
 
 - `check_workbench_project`：strict TypeScript、服务编译、UI 打包。
-- `node --test tests/*.test.ts`：契约校验与 SRS 纯逻辑（不触库）；tests/llm-stream.test.ts 以假 Host 异步事件流覆盖流式 JSON 分片聚合、代码块/说明文字容错、断流/非法 JSON/数组根拒绝、usage 透传与超时参数传递（不访问真实 Host）；tests/token-ledger.test.ts 例外使用内存 SQLite（:memory:）执行迁移 0005 后验证落库映射、限额、汇总聚合、失败留痕、from/to 日期过滤、批量删除去重与幂等以及日期键/删除入参契约，不访问 Host 或正式库；tests/lesson-history.test.ts 同样以内存库执行迁移 0002+0006，验证活跃课程日期唯一约束、归档表多版本累积与 words_json/user_request 快照往返，并覆盖提示词需求注入与重生成入参契约。
+- `node --test tests/*.test.ts`：契约校验与 SRS 纯逻辑（不触库）；tests/llm-stream.test.ts 以假 Host 异步事件流覆盖流式 JSON 分片聚合、代码块/说明文字容错、断流/非法 JSON/数组根拒绝、usage 透传与超时参数传递（不访问真实 Host）；tests/token-ledger.test.ts 例外使用内存 SQLite（:memory:）执行迁移 0005 后验证落库映射、限额、汇总聚合、失败留痕、from/to 日期过滤、批量删除去重与幂等以及日期键/删除入参契约，不访问 Host 或正式库；tests/token-usage-filter.test.ts 覆盖筛选纯函数的原生日期输入归一化（空串/合法键/残缺非法值）、严格日期键真实日期回转、区间合法性、筛选态判定、查询路径构造以及「输入值 → 筛选态 → from/to 请求路径」端到端纯函数链路（不触库）；tests/lesson-history.test.ts 同样以内存库执行迁移 0002+0006，验证活跃课程日期唯一约束、归档表多版本累积与 words_json/user_request 快照往返，并覆盖提示词需求注入与重生成入参契约。
 - `workbench_runtime open` 后用 browserUrl 走完整业务流：引导 → 镭射图 → 今日课程（含降级路径）→ 挖空结课 → 复习评分 → 周测（等待态 → 8 题同页反复修改 → 交卷二次确认 → 结果页）→ 刷新验证持久化；设备设置经 /api/device/settings 验证归一化与持久化，浏览器注入脚本验证同页答题状态联动与确认拦截。复习模块额外覆盖双模式队列排序、round-summary 当日回看与只读 SQLite 完整性探针（term 唯一、六字段无缺失、mastery/SRS 一致性）。
 - workbench.preview.json 提供封面 mock（/api/app + /api/bootstrap + /api/token-usage），readyTestId=dashboard-ready，数据为虚构数据且与 DTO 同构。

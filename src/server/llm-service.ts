@@ -19,12 +19,15 @@ import { errorCodeOf } from './db';
 import { fallbackLesson, fallbackTest } from './fallback-content';
 import { streamJsonObject } from './llm-stream';
 import { nullLedger, recordLlmFailure, recordLlmSuccess, type TokenLedger } from './token-ledger';
+import { heuristicCorpusSources, sanitizeCorpusSources } from './corpus-preference';
 import {
   buildClassifyPrompt,
+  buildCorpusExtractPrompt,
   buildLessonPrompt,
   buildOnboardingPrompt,
   buildTestPrompt,
   classifySchema,
+  corpusExtractSchema,
   CORPUS_SOURCE_LABELS,
   onboardingSchema,
   testSchema,
@@ -327,6 +330,49 @@ export async function classifyNativeLanguage(host: LlmHost, text: string, ledger
   } catch (error) {
     recordLlmFailure(ledger, 'onboarding_classify', error, 'fallback');
     return heuristicClassify(text, errorCodeOf(error, 'LLM_UNAVAILABLE'));
+  }
+}
+
+// ---------- 课程偏好：自然语言 → 语料来源标签提取 ----------
+
+export interface CorpusExtraction {
+  /** 白名单内的语料来源标签键，空数组表示用户偏好未匹配任何语料类型。 */
+  sources: string[];
+  source: 'llm' | 'heuristic';
+  errorCode: string;
+}
+
+/**
+ * 把设置页自然语言偏好提取为语料来源标签。
+ * LLM 成功时以模型返回为准（白名单归一 + 去重 + 上限 10）；任何失败都降级为本地关键词启发式，
+ * 保证偏好保存不被宿主可用性阻断，失败以 fallback 状态零 token 留痕。
+ */
+export async function extractCorpusSources(
+  host: LlmHost,
+  note: string,
+  ledger: TokenLedger = nullLedger,
+): Promise<CorpusExtraction> {
+  try {
+    await ensureLlmAvailable(host);
+    const { modelId } = await resolveModelId(host, null);
+    const result = await host.llm.generateObject({
+      ...modelOption(modelId),
+      prompt: buildCorpusExtractPrompt(note),
+      schema: corpusExtractSchema,
+    });
+    const object = result.object;
+    if (!isRecord(object) || !Array.isArray(object.sources)) {
+      throw Object.assign(new Error('corpus extract schema mismatch'), { code: 'LLM_SCHEMA_MISMATCH' });
+    }
+    recordLlmSuccess(ledger, 'preference_extract', result);
+    return { sources: sanitizeCorpusSources(object.sources), source: 'llm', errorCode: '' };
+  } catch (error) {
+    recordLlmFailure(ledger, 'preference_extract', error, 'fallback');
+    return {
+      sources: heuristicCorpusSources(note),
+      source: 'heuristic',
+      errorCode: errorCodeOf(error, 'LLM_UNAVAILABLE'),
+    };
   }
 }
 

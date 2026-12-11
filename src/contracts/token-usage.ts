@@ -10,6 +10,7 @@ export const TOKEN_USAGE_KINDS = [
   'weekly_test',
   'practice_chat',
   'focus_check',
+  'preference_extract',
 ] as const;
 export type TokenUsageKind = (typeof TOKEN_USAGE_KINDS)[number];
 

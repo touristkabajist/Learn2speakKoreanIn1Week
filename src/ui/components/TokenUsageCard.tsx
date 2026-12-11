@@ -1,13 +1,26 @@
-// ABOUTME: 设置页 Token 用量卡：纯流水表格（多选/全选、单条与批量删除、自定义确认弹窗），含加载、失败重试与空态。
+// ABOUTME: 设置页 Token 用量卡：开始/结束原生日期选择器筛选条（年-月-日闭区间）+ 纯流水表格
+// （多选/全选、单条与批量删除、自定义确认弹窗），含加载、失败重试与空态。
+// 筛选条为两个 input[type=date]：取值只有 '' 或 YYYY-MM-DD，经 token-usage-filter 纯函数归一为
+// from/to 闭区间参数后重新拉取流水，查询/重置即时刷新，逆序区间行内拦截不发请求。
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Coins, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { TokenUsageEntryDTO, TokenUsageReportDTO, TokenUsageStatus } from '../../contracts/domain';
 import { tokenKindLabelKey, type MessageKey } from '../i18n';
+import {
+  buildTokenUsagePath,
+  hasDateFilter,
+  isDateRangeValid,
+  normalizeDateInput,
+  type TokenDateFilter,
+} from '../token-usage-filter';
 import { Card, EmptyState, ErrorBanner, Spinner, Tag } from './ui';
 
 type TFunc = (key: MessageKey) => string;
+
+/** 与服务端 TOKEN_USAGE_MAX_LIMIT 同口径的单页上限，防止一次性拉全表。 */
+const TOKEN_PAGE_LIMIT = 200;
 
 type ConfirmState =
   | { kind: 'single'; id: number }
@@ -45,29 +58,64 @@ export function TokenUsageCard({ t }: { t: TFunc }) {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // 草稿态：输入框当前值；applied：点击 Search 后真正生效的筛选，驱动数据重新拉取
+  const [fromInput, setFromInput] = useState('');
+  const [toInput, setToInput] = useState('');
+  const [applied, setApplied] = useState<TokenDateFilter>({ from: null, to: null });
+  const [filterError, setFilterError] = useState<string | null>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  // 快速连续切换筛选时丢弃过期响应，避免旧结果覆盖新筛选
+  const requestSeq = useRef(0);
+
+  const entries: TokenUsageEntryDTO[] = report?.entries ?? [];
 
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
-      const value = await api.get<TokenUsageReportDTO>('/api/token-usage?limit=200');
+      const value = await api.get<TokenUsageReportDTO>(buildTokenUsagePath(applied, TOKEN_PAGE_LIMIT));
+      if (seq !== requestSeq.current) return;
       setReport(value);
       // 删除后剪枝已不存在的选中项
       setSelected(prev => new Set([...prev].filter(id => value.entries.some(entry => entry.id === id))));
     } catch (err: unknown) {
+      if (seq !== requestSeq.current) return;
       setError(err instanceof ApiError ? err.message : t('errorGeneric'));
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [t]);
+  }, [t, applied]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  // 日期筛选：点击查询后才把草稿归一为 applied；逆序区间行内拦截不发请求，保证请求参数与筛选框取值联动一致
+  const applyFilter = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const next: TokenDateFilter = {
+      from: normalizeDateInput(fromInput),
+      to: normalizeDateInput(toInput),
+    };
+    if (!isDateRangeValid(next)) {
+      setFilterError(t('tokenFilterRangeInvalid'));
+      return;
+    }
+    setFilterError(null);
+    setApplied(prev => (prev.from === next.from && prev.to === next.to ? prev : next));
+  };
+
+  const resetFilter = (): void => {
+    setFromInput('');
+    setToInput('');
+    setFilterError(null);
+    setApplied(prev => (prev.from === null && prev.to === null ? prev : { from: null, to: null }));
+  };
+
+  const filterDirty = fromInput !== '' || toInput !== '' || hasDateFilter(applied);
+
   // 全选框的半选状态只能通过 ref 设置
-  const entries: TokenUsageEntryDTO[] = report?.entries ?? [];
   const allSelected = entries.length > 0 && entries.every(entry => selected.has(entry.id));
   const someSelected = entries.some(entry => selected.has(entry.id));
   useEffect(() => {
@@ -131,12 +179,47 @@ export function TokenUsageCard({ t }: { t: TFunc }) {
       <h3 className="section-title"><Coins size={17} aria-hidden="true" /> {t('setTokenUsage')}</h3>
       <p className="field-hint">{t('setTokenUsageHint')}</p>
 
+      <form className="token-filter-bar" onSubmit={applyFilter}>
+        <label className="token-filter-group">
+          <span className="token-filter-label">{t('tokenFilterFrom')}</span>
+          <input
+            type="date"
+            className="token-date-input"
+            aria-label={t('tokenFilterFrom')}
+            value={fromInput}
+            onChange={event => {
+              setFromInput(event.target.value);
+              if (filterError) setFilterError(null);
+            }}
+          />
+        </label>
+        <span className="token-filter-sep" aria-hidden="true">–</span>
+        <label className="token-filter-group">
+          <span className="token-filter-label">{t('tokenFilterTo')}</span>
+          <input
+            type="date"
+            className="token-date-input"
+            aria-label={t('tokenFilterTo')}
+            value={toInput}
+            onChange={event => {
+              setToInput(event.target.value);
+              if (filterError) setFilterError(null);
+            }}
+          />
+        </label>
+        <button type="submit" className="btn btn-primary btn-sm">{t('tokenFilterApply')}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={resetFilter} disabled={!filterDirty}>
+          {t('tokenFilterReset')}
+        </button>
+        {filterError && <p className="token-filter-error" role="alert">{filterError}</p>}
+      </form>
+
       {loading && <Spinner label={t('loading')} />}
       {!loading && error && <ErrorBanner message={error} onRetry={() => void load()} retryLabel={t('retry')} />}
       {notice && !loading && !error && <p className="token-notice" role="status">{notice}</p>}
 
       {!loading && !error && entries.length === 0 && (
-        <EmptyState title={t('tokenEmpty')} />
+        <EmptyState title={hasDateFilter(applied) ? t('tokenEmptyFiltered') : t('tokenEmpty')} />
       )}
 
       {!loading && !error && entries.length > 0 && report && (
