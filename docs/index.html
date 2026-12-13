@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Learn2speakKoreanIn1Week · 一周学会韩语</title>
+<meta name="description" content="面向不同母语学习者的韩语自适应学习游戏工作台：智能课程、SM-2 遗忘曲线复习、TOPIK 测评、AI 韩语导师与多语言界面。" />
+<style>
+  :root{
+    --ink:#171a33; --ink-soft:#4b4f6e; --muted:#7c809b;
+    --paper:#faf7f1; --card:#ffffff; --line:#e9e3d8;
+    --indigo:#3338a6; --indigo-deep:#23266e; --night:#14162b;
+    --coral:#ff6b57; --amber:#ffb454; --teal:#2bb3a3; --pink:#f25d97;
+    --shadow:0 18px 45px -18px rgba(23,26,51,.18);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans CJK SC",
+      "Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink); background:var(--paper); line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  a{color:inherit;text-decoration:none}
+  .hangul{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+
+  /* ---------- nav ---------- */
+  nav{position:sticky;top:0;z-index:50;background:rgba(250,247,241,.86);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.2px}
+  .brand-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--indigo),var(--pink));color:#fff;font-size:15px;font-weight:900}
+  .nav-links{display:flex;gap:26px;font-size:14.5px;color:var(--ink-soft);font-weight:600}
+  .nav-links a{transition:color .2s}
+  .nav-links a:hover{color:var(--coral)}
+  .gh-btn{display:inline-flex;align-items:center;gap:8px;background:var(--night);color:#fff;
+    padding:9px 18px;border-radius:999px;font-size:14px;font-weight:700;transition:transform .2s,box-shadow .2s}
+  .gh-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgba(20,22,43,.55)}
+  @media(max-width:720px){.nav-links{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;background:
+    radial-gradient(1100px 480px at 85% -10%,rgba(242,93,151,.28),transparent 60%),
+    radial-gradient(900px 520px at 8% 110%,rgba(51,56,166,.35),transparent 60%),
+    var(--night);color:#fff;padding:96px 0 110px}
+  .hero .glyph{position:absolute;font-weight:900;color:rgba(255,255,255,.055);user-select:none;line-height:1}
+  .g1{font-size:260px;right:-30px;top:-40px;transform:rotate(-12deg)}
+  .g2{font-size:180px;left:-24px;bottom:-60px;transform:rotate(8deg)}
+  .g3{font-size:120px;right:22%;bottom:10px;transform:rotate(6deg);opacity:.7}
+  .hero-kicker{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;
+    letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:22px}
+  .hero-kicker::before{content:"";width:26px;height:2px;background:var(--amber);border-radius:2px}
+  h1{font-size:clamp(38px,6vw,64px);line-height:1.12;font-weight:900;letter-spacing:-.5px}
+  h1 .accent{background:linear-gradient(90deg,var(--coral),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero-sub{margin-top:18px;font-size:clamp(16px,2.2vw,20px);color:rgba(255,255,255,.82);max-width:680px}
+  .hero-sub .hangul{color:var(--amber);font-weight:700}
+  .hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border-radius:999px;
+    font-weight:800;font-size:15px;transition:transform .2s,box-shadow .2s}
+  .btn-primary{background:linear-gradient(135deg,var(--coral),#ff8d5c));color:#fff;
+    box-shadow:0 14px 30px -12px rgba(255,107,87,.65)}
+  .btn-primary{background:linear-gradient(135deg,var(--coral),#ff8d5c)}
+  .btn-ghost{border:1px solid rgba(255,255,255,.35);color:#fff}
+  .btn:hover{transform:translateY(-2px)}
+  .hero-chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:40px}
+  .chip{font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px;
+    background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.85)}
+  .chip b{color:var(--amber)}
+
+  /* ---------- sections ---------- */
+  section{padding:84px 0}
+  .sec-head{max-width:640px;margin-bottom:44px}
+  .sec-tag{font-size:13px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--coral);margin-bottom:12px}
+  h2{font-size:clamp(26px,3.4vw,36px);font-weight:900;letter-spacing:-.3px}
+  .sec-head p{margin-top:12px;color:var(--ink-soft);font-size:16px}
+
+  /* ---------- dashboard ---------- */
+  #demo{background:linear-gradient(180px,#fff 0%,var(--paper) 100%)}
+  .dash{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow)}
+  .card h3{font-size:15px;font-weight:800;color:var(--ink-soft);display:flex;align-items:center;gap:8px;margin-bottom:16px}
+  .card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--coral)}
+  .stat-grid{grid-column:span 12;display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;box-shadow:var(--shadow)}
+  .stat .num{font-size:30px;font-weight:900;letter-spacing:-1px;line-height:1.1}
+  .stat .lbl{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px}
+  .stat .num small{font-size:14px;font-weight:800;color:var(--muted)}
+  .stat.hl{background:linear-gradient(150deg,var(--indigo-deep),var(--indigo));color:#fff;border:none}
+  .stat.hl .lbl{color:rgba(255,255,255,.7)}
+  .stat.hl .num small{color:var(--amber)}
+  .lvl-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.22);margin-top:10px;overflow:hidden}
+  .lvl-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--amber),var(--coral));width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  .radar-card{grid-column:span 5}
+  .heat-card{grid-column:span 7}
+  .badge-card{grid-column:span 5}
+  .lesson-card{grid-column:span 7}
+  .ledger-card{grid-column:span 12}
+  @media(max-width:960px){
+    .stat-grid{grid-template-columns:repeat(3,1fr)}
+    .radar-card,.heat-card,.badge-card,.lesson-card{grid-column:span 12}
+  }
+  @media(max-width:560px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+
+  .radar-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+  .radar-legend{font-size:13.5px;color:var(--ink-soft);display:grid;gap:9px;min-width:150px}
+  .rl-row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed var(--line);padding-bottom:7px}
+  .rl-row b{font-variant-numeric:tabular-nums}
+  .rl-bar{height:5px;border-radius:99px;background:#eef0fb;margin-top:5px;overflow:hidden}
+  .rl-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--indigo),var(--pink));width:0;transition:width 1s ease .25s}
+
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .cell{aspect-ratio:1;border-radius:7px;background:#eee7db;position:relative;transition:transform .15s}
+  .cell:hover{transform:scale(1.12);z-index:2}
+  .cell[data-l="1"]{background:#d9dcf6}
+  .cell[data-l="2"]{background:#a9b0ec}
+  .cell[data-l="3"]{background:#6f78d6}
+  .cell[data-l="4"]{background:var(--indigo-deep)}
+  .heat-legend{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:700;justify-content:flex-end}
+  .heat-legend i{width:13px;height:13px;border-radius:4px;display:inline-block}
+
+  .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .badge{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:14px 8px;border-radius:14px;background:#f7f4ee;border:1px solid var(--line)}
+  .badge .ico{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:19px;
+    background:linear-gradient(135deg,var(--amber),var(--coral));color:#fff;box-shadow:0 8px 18px -8px rgba(255,107,87,.6)}
+  .badge.lock .ico{background:#d8d3c8;box-shadow:none;color:#fff}
+  .badge .t{font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .badge.lock .t{color:var(--muted)}
+  .badge .s{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e4f5f2;color:var(--teal)}
+  .badge.lock .s{background:#ece8e0;color:var(--muted)}
+  @media(max-width:560px){.badges{grid-template-columns:repeat(3,1fr)}}
+
+  .lessons{display:grid;gap:14px}
+  .lesson{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fbf9f5;transition:transform .2s,box-shadow .2s}
+  .lesson:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+  .lesson-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .lesson-title{font-size:17px;font-weight:900}
+  .lesson-title .hangul{color:var(--indigo)}
+  .lesson-meta{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+  .pill{font-size:11.5px;font-weight:800;padding:4px 11px;border-radius:99px}
+  .pill.ready{background:#e4f5f2;color:var(--teal)}
+  .pill.active{background:#fff0e6;color:var(--coral)}
+  .words{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .word{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:150px}
+  .word .ko{font-size:16px;font-weight:900;color:var(--indigo-deep)}
+  .word .rom{font-size:12px;color:var(--coral);font-weight:800;letter-spacing:.4px}
+  .word .org{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .word .mean{font-size:13px;font-weight:800;margin-top:2px}
+
+  .ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:760px){.ledger{grid-template-columns:1fr}}
+  .lrow{border:1px solid var(--line);border-radius:14px;padding:15px 17px;background:#fbf9f5}
+  .lrow .kind{font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .st{font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px}
+  .st.ok{background:#e4f5f2;color:var(--teal)}
+  .st.fb{background:#fff4df;color:#c98a12}
+  .lrow .meta{font-size:12.5px;color:var(--muted);margin-top:8px;display:flex;justify-content:space-between;gap:8px}
+  .lrow .tok{font-variant-numeric:tabular-nums;font-weight:800;color:var(--ink-soft)}
+
+  /* ---------- features ---------- */
+  .feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  @media(max-width:960px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:560px){.feat-grid{grid-template-columns:1fr}}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px;
+    transition:transform .25s,box-shadow .25s;box-shadow:var(--shadow)}
+  .feat:hover{transform:translateY(-6px)}
+  .feat .ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;margin-bottom:14px;
+    background:linear-gradient(135deg,#eef0fb,#fde9e4)}
+  .feat h4{font-size:16.5px;font-weight:900;margin-bottom:8px}
+  .feat p{font-size:13.5px;color:var(--ink-soft)}
+
+  /* ---------- tech ---------- */
+  #tech{background:var(--night);color:#fff}
+  #tech .sec-tag{color:var(--amber)}
+  #tech .sec-head p{color:rgba(255,255,255,.7)}
+  .tech-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:860px){.tech-grid{grid-template-columns:1fr}}
+  .tech{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;background:rgba(255,255,255,.05)}
+  .tech .t{font-weight:900;font-size:15.5px;display:flex;align-items:center;gap:9px;margin-bottom:7px}
+  .tech .t::before{content:"";width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,var(--coral),var(--amber))}
+  .tech p{font-size:13px;color:rgba(255,255,255,.65)}
+  .langs{display:flex;gap:9px;flex-wrap:wrap;margin-top:30px}
+  .lang-pill{font-size:13px;font-weight:800;padding:8px 15px;border-radius:999px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+
+  /* ---------- note ---------- */
+  .note{background:linear-gradient(135deg,#fff8ef,#fdeee9);border:1px solid #f3d9cd;border-radius:var(--radius);
+    padding:34px 34px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}
+  @media(max-width:720px){.note{grid-template-columns:1fr}}
+  .note .big{font-size:40px;line-height:1}
+  .note h3{font-size:20px;font-weight:900;margin-bottom:10px}
+  .note p{font-size:14.5px;color:var(--ink-soft)}
+  .note a{color:var(--coral);font-weight:800;border-bottom:2px solid rgba(255,107,87,.35)}
+
+  footer{padding:40px 0 46px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  .foot-inner{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+  .foot-inner a{font-weight:800;color:var(--indigo)}
+
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark hangul">한</span> Learn2speakKoreanIn1Week</a>
+    <div class="nav-links">
+      <a href="#demo">数据演示</a>
+      <a href="#features">功能特性</a>
+      <a href="#tech">技术栈</a>
+      <a href="#note">运行方式</a>
+    </div>
+    <a class="gh-btn" href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week" target="_blank" rel="noopener">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub 仓库
+    </a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <span class="glyph g1 hangul">가나다</span>
+  <span class="glyph g2 hangul">한글</span>
+  <span class="glyph g3 hangul">안녕</span>
+  <div class="wrap">
+    <div class="hero-kicker">Adaptive Korean Learning Workbench</div>
+    <h1>一周学会韩语<br /><span class="accent">游戏化的自适应韩语学习工作台</span></h1>
+    <p class="hero-sub">
+      面向不同母语学习者，每日由 LLM 生成定制课程，以 <span class="hangul">SM-2</span> 遗忘曲线安排复习，
+      结合 TOPIK 测评、XP 打卡与 AI 韩语导师对话，全部业务数据保存在本地 SQLite。
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#demo">查看真实学习数据演示 ↓</a>
+      <a class="btn btn-ghost" href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week" target="_blank" rel="noopener">浏览源码与文档</a>
+    </div>
+    <div class="hero-chips">
+      <span class="chip"><b>8</b> 种界面语言</span>
+      <span class="chip"><b>SM-2</b> 间隔重复</span>
+      <span class="chip"><b>TOPIK</b> 五档映射</span>
+      <span class="chip"><b>35</b> 天打卡热力图</span>
+      <span class="chip"><b>7</b> 枚成就徽章</span>
+      <span class="chip">本地 <b>SQLite</b> 持久化</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 真实数据演示 ============ -->
+  <section id="demo">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-tag">Live Preview Data</div>
+        <h2>真实学习数据，一屏看懂产品</h2>
+        <p>以下可视化全部来自仓库内置的一致性数据快照（workbench.preview.json / data.sqlite），静态页面无后端、无外部请求。</p>
+      </div>
+
+      <div class="dash">
+        <div class="stat-grid" id="statGrid"></div>
+
+        <div class="card radar-card reveal">
+          <h3><span class="dot"></span>韩语四维能力镭射图（0–100）</h3>
+          <div class="radar-wrap">
+            <svg id="radar" width="230" height="230" viewBox="0 0 220 220" role="img" aria-label="韩语能力雷达图"></svg>
+            <div class="radar-legend" id="radarLegend"></div>
+          </div>
+        </div>
+
+        <div class="card heat-card reveal">
+          <h3><span class="dot"></span>35 天学习日历热力图（XP）</h3>
+          <div class="heat" id="heatmap"></div>
+          <div class="heat-legend">少
+            <i style="background:#eee7db"></i><i style="background:#d9dcf6"></i><i style="background:#a9b0ec"></i><i style="background:#6f78d6"></i><i style="background:#23266e"></i> 多
+          </div>
+        </div>
+
+        <div class="card badge-card reveal">
+          <h3><span class="dot"></span>成就徽章（7 枚）</h3>
+          <div class="badges" id="badges"></div>
+        </div>
+
+        <div class="card lesson-card reveal">
+          <h3><span class="dot"></span>每日智能课程（LLM 生成 · 韩剧语料风格）</h3>
+          <div class="lessons" id="lessons"></div>
+        </div>
+
+        <div class="card ledger-card reveal">
+          <h3><span class="dot"></span>LLM 调用台账与离线韧性（共 3 次调用 / 5,840 tokens）</h3>
+          <div class="ledger" id="ledger"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 功能特性 ============ -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-tag">Features</div>
+        <h2>八大核心能力模块</h2>
+        <p>覆盖从入门画像、每日学习、复习调度到测评与口语练习的完整闭环。</p>
+      </div>
+      <div class="feat-grid" id="featGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 技术栈 ============ -->
+  <section id="tech">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="sec-tag">Tech Stack</div>
+        <h2>工程技术栈与架构</h2>
+        <p>Floatboat Workbench 应用（构建配置 typescript-react-v1，运行时 node22-sqlite-v1），本地单机运行。</p>
+      </div>
+      <div class="tech-grid">
+        <div class="tech reveal"><div class="t">Node.js ≥ 22.16 + TypeScript</div><p>ES Module 架构，使用 node:sqlite 内置数据库，node:test 单元测试。</p></div>
+        <div class="tech reveal"><div class="t">React 19 + React DOM 19</div><p>函数式组件与 Hooks，lucide-react 图标，39KB 手写设计系统 style.css。</p></div>
+        <div class="tech reveal"><div class="t">SQLite + 版本化迁移</div><p>6 个迁移脚本管理领域表结构，data.sqlite 为 VACUUM INTO 一致性只读快照。</p></div>
+        <div class="tech reveal"><div class="t">Floatboat Host SDK</div><p>通过 Host 契约调用 LLM 流式生成、ASR 语音转写与运行时资源，密钥不出 Host。</p></div>
+        <div class="tech reveal"><div class="t">SM-2 简化调度器</div><p>again / hard / good / easy 四档反馈驱动到期复习队列、连续打卡与 XP 经济。</p></div>
+        <div class="tech reveal"><div class="t">pnpm + 韧性降级</div><p>锁定依赖可复现安装；LLM 不可用时自动切换内置离线备用内容并在界面明示。</p></div>
+      </div>
+      <div class="langs reveal">
+        <span class="lang-pill">简体中文</span><span class="lang-pill">English</span><span class="lang-pill">日本語</span>
+        <span class="lang-pill hangul">한국어</span><span class="lang-pill">Español</span><span class="lang-pill">Français</span>
+        <span class="lang-pill">Deutsch</span><span class="lang-pill">Русский</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 运行方式说明 ============ -->
+  <section id="note">
+    <div class="wrap">
+      <div class="note reveal">
+        <div class="big">📦</div>
+        <div>
+          <h3>这是本地工作台应用，本页是静态展示站</h3>
+          <p>
+            完整应用由 Node 服务端、SQLite 与 Floatboat Host LLM/ASR 能力共同承载，无法以纯静态方式运行；
+            GitHub Pages 仅托管当前展示页（<code>docs/</code> 目录）。要体验完整功能，请在 Floatboat 中打开该 Workbench 工程，
+            或参考仓库中的
+            <a href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week/blob/main/REQUIREMENTS.md" target="_blank" rel="noopener">REQUIREMENTS.md</a>、
+            <a href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week/blob/main/ENGINEERING.md" target="_blank" rel="noopener">ENGINEERING.md</a>
+            与 <a href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week/blob/main/DESIGN.md" target="_blank" rel="noopener">DESIGN.md</a>。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div>© <span id="year"></span> touristkabajist · Learn2speakKoreanIn1Week</div>
+    <div>静态展示页由 GitHub Pages 托管 · <a href="https://github.com/touristkabajist/Learn2speakKoreanIn1Week" target="_blank" rel="noopener">github.com/touristkabajist/Learn2speakKoreanIn1Week</a></div>
+  </div>
+</footer>
+
+<script>
+/* ===== 来自 workbench.preview.json 的真实快照数据 ===== */
+const DATA = {
+  stats: { xp:680, level:4, levelProgress:0.66, streak:6, daysActive:7,
+           wordsNew:4, wordsLearning:18, wordsMastered:12, reviewDue:5 },
+  skills: [
+    { key:'listening', label:'听力', value:42 },
+    { key:'reading',   label:'阅读', value:48 },
+    { key:'writing',   label:'写作', value:35 },
+    { key:'speaking',  label:'口语', value:30 }
+  ],
+  calendar: [
+    ['2026-11-04',0],['2026-11-05',0],['2026-11-06',0],['2026-11-07',0],['2026-11-08',0],['2026-11-09',0],['2026-11-10',0],
+    ['2026-11-11',0],['2026-11-12',0],['2026-11-13',0],['2026-11-14',0],['2026-11-15',0],['2026-11-16',0],['2026-11-17',0],
+    ['2026-11-18',0],['2026-11-19',0],['2026-11-20',0],['2026-11-21',0],['2026-11-22',0],['2026-11-23',0],['2026-11-24',0],
+    ['2026-11-25',0],['2026-11-26',0],['2026-11-27',0],['2026-11-28',0],['2026-11-29',0],['2026-11-30',0],['2026-12-01',120],
+    ['2026-12-02',96],['2026-12-03',88],['2026-12-04',104],['2026-12-05',72],['2026-12-06',90],['2026-12-07',110],['2026-12-08',0]
+  ],
+  badges: [
+    { id:'first_lesson', t:'首课达成', icon:'🎯', earned:true },
+    { id:'streak_3',     t:'连续 3 天', icon:'🔥', earned:true },
+    { id:'streak_7',     t:'连续 7 天', icon:'⚡', earned:false },
+    { id:'words_10',     t:'10 个单词', icon:'📚', earned:true },
+    { id:'words_50',     t:'50 个单词', icon:'🏆', earned:false },
+    { id:'first_test',   t:'首次周测', icon:'📝', earned:true },
+    { id:'xp_500',       t:'500 XP', icon:'💎', earned:true }
+  ],
+  lessons: [
+    { topic:'공항에서 길 묻기', topicZh:'机场问路', style:'韩剧/肥皂剧', active:false,
+      words:[{ko:'공항',rom:'gonghang',org:'汉字词：空港',mean:'机场'}] },
+    { topic:'커피 주문하기', topicZh:'点咖啡', style:'韩剧/肥皂剧', active:true,
+      words:[{ko:'커피',rom:'keopi',org:'外来词：coffee',mean:'咖啡'}] }
+  ],
+  ledger: [
+    { kind:'每日课程', model:'doubao-seed-evolving', status:'success', fb:false, tokens:2920, date:'2026-12-01' },
+    { kind:'练习聊天', model:'doubao-seed-evolving', status:'success', fb:false, tokens:2020, date:'2026-12-08' },
+    { kind:'每周测评', model:'doubao-seed-evolving', status:'fallback', fb:true, tokens:0, date:'2026-12-05',
+      note:'HOST_CREDITS_EXHAUSTED → 自动切换离线备用题' }
+  ],
+  features: [
+    { icon:'🧭', t:'欢迎向导与语言画像', d:'多轮 Q&A 采集母语与标化成绩，LLM 解析生成四维能力镭射图，失败时回退本地启发式解析。' },
+    { icon:'🗓️', t:'每日智能课程', d:'每天首次打开由 LLM 实时生成约 300 字挖空材料与 3–8 个新词讲解，落库缓存并按主题去重。' },
+    { icon:'🔁', t:'遗忘曲线复习', d:'SM-2 简化版调度，again/hard/good/easy 四档反馈，自动生成到期复习队列与连续打卡。' },
+    { icon:'📊', t:'测评体系', d:'学习行为驱动四维分平滑更新与 TOPIK 五档映射，每周非强制测评并保留历史记录。' },
+    { icon:'🎮', t:'游戏化激励', d:'XP、等级、连续打卡、35 天学习日历热力图与 7 枚徽章，让学习进度看得见。' },
+    { icon:'💬', t:'AI 韩语导师练习', d:'自然语言聊天持久化，每 5 轮检测对话焦点；支持语音录音转写与图片/音频/文本上传。' },
+    { icon:'🛡️', t:'韧性设计', d:'LLM 未声明、积分不足、超时或结构不符时，课程与周测自动切换内置离线备用内容并明示。' },
+    { icon:'🌐', t:'多语言界面', d:'zh-CN / en / ja / ko / es / fr / de / ru 共 8 种语言，随学习者母语自动切换。' }
+  ]
+};
+
+/* ---------- 统计卡片 ---------- */
+const s = DATA.stats;
+const statDefs = [
+  { num:s.xp, lbl:'累计 XP', hl:true },
+  { num:s.level, suffix:'', sub:`进度 ${Math.round(s.levelProgress*100)}%`, lbl:'当前等级', bar:s.levelProgress },
+  { num:s.streak, suffix:' 天', lbl:'连续打卡' },
+  { num:s.daysActive, suffix:' 天', lbl:'活跃天数' },
+  { num:s.wordsMastered, sub:`/ 新 ${s.wordsNew} · 学中 ${s.wordsLearning}`, lbl:'已掌握单词' },
+  { num:s.reviewDue, suffix:' 项', lbl:'待复习队列' }
+];
+document.getElementById('statGrid').innerHTML = statDefs.map(d => `
+  <div class="stat ${d.hl?'hl':''}">
+    <div class="num"><span class="cnt" data-to="${d.num}">0</span>${d.sub?`<small> ${d.sub}</small>`:''}${d.suffix?`<small>${d.suffix}</small>`:''}</div>
+    <div class="lbl">${d.lbl}</div>
+    ${d.bar?`<div class="lvl-bar"><div class="lvl-fill" data-w="${d.bar}"></div></div>`:''}
+  </div>`).join('');
+
+/* ---------- 雷达图 ---------- */
+(function(){
+  const svg = document.getElementById('radar'), cx=110, cy=110, R=86, N=4;
+  const NS='http://www.w3.org/2000/svg';
+  const el=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+  [25,50,75,100].forEach(p=>{
+    const pts=DATA.skills.map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+R*p/100*Math.cos(a),cy+R*p/100*Math.sin(a)];});
+    svg.appendChild(el('polygon',{points:pts.map(p=>p.join(',')).join(' '),fill:p===100?'rgba(51,56,166,.04)':'none',stroke:'#e3e0f5','stroke-width':1}));
+  });
+  DATA.skills.forEach((sk,i)=>{
+    const a=-Math.PI/2+i*2*Math.PI/N;
+    svg.appendChild(el('line',{x1:cx,y1:cy,x2:cx+R*Math.cos(a),y2:cy+R*Math.sin(a),stroke:'#e3e0f5'}));
+    const lx=cx+(R+17)*Math.cos(a), ly=cy+(R+17)*Math.sin(a);
+    const t=el('text',{x:lx,y:ly,'text-anchor':'middle','dominant-baseline':'middle','font-size':12,'font-weight':800,fill:'#4b4f6e'});
+    t.textContent=sk.label; svg.appendChild(t);
+  });
+  const poly=el('polygon',{fill:'rgba(255,107,87,.22)',stroke:'#ff6b57','stroke-width':2.5,'stroke-linejoin':'round'});
+  svg.appendChild(poly);
+  const dots=DATA.skills.map(()=>{const d=el('circle',{r:4,fill:'#ff6b57',stroke:'#fff','stroke-width':1.5});svg.appendChild(d);return d;});
+  function frame(t){
+    const k=Math.min(1,t/900), e=1-Math.pow(1-k,3);
+    const pts=DATA.skills.map((sk,i)=>{const a=-Math.PI/2+i*2*Math.PI/N,r=R*(sk.value/100)*e;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];});
+    poly.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '));
+    dots.forEach((d,i)=>{d.setAttribute('cx',pts[i][0]);d.setAttribute('cy',pts[i][1]);});
+    if(k<1)requestAnimationFrame(frame);
+  }
+  new IntersectionObserver((en,ob)=>{if(en[0].isIntersecting){requestAnimationFrame(frame);ob.disconnect();}},{threshold:.4}).observe(svg);
+  document.getElementById('radarLegend').innerHTML = DATA.skills.map(sk=>`
+    <div>
+      <div class="rl-row"><span>${sk.label}</span><b>${sk.value}</b></div>
+      <div class="rl-bar"><div class="rl-fill" data-w="${sk.value}"></div></div>
+    </div>`).join('');
+})();
+
+/* ---------- 热力图 ---------- */
+document.getElementById('heatmap').innerHTML = DATA.calendar.map(([day,xp])=>{
+  const lvl = xp===0?0 : xp<60?1 : xp<100?2 : xp<120?3 : 4;
+  return `<div class="cell" data-l="${lvl}" title="${day} · ${xp} XP"></div>`;
+}).join('');
+
+/* ---------- 徽章 ---------- */
+document.getElementById('badges').innerHTML = DATA.badges.map(b=>`
+  <div class="badge ${b.earned?'':'lock'}">
+    <div class="ico">${b.icon}</div>
+    <div class="t">${b.t}</div>
+    <div class="s">${b.earned?'已解锁':'未解锁'}</div>
+  </div>`).join('');
+
+/* ---------- 课程卡片 ---------- */
+document.getElementById('lessons').innerHTML = DATA.lessons.map(l=>`
+  <div class="lesson">
+    <div class="lesson-top">
+      <div>
+        <div class="lesson-title"><span class="hangul">${l.topic}</span> · ${l.topicZh}</div>
+        <div class="lesson-meta">语料风格：${l.style}${l.active?' · 当前活跃课程':''}</div>
+      </div>
+      <span class="pill ${l.active?'active':'ready'}">${l.active?'活跃':'已归档'}</span>
+    </div>
+    <div class="words">${l.words.map(w=>`
+      <div class="word">
+        <div class="ko hangul">${w.ko}</div>
+        <div class="rom">${w.rom}</div>
+        <div class="org">${w.org}</div>
+        <div class="mean">${w.mean}</div>
+      </div>`).join('')}</div>
+  </div>`).join('');
+
+/* ---------- LLM 台账 ---------- */
+document.getElementById('ledger').innerHTML = DATA.ledger.map(r=>`
+  <div class="lrow">
+    <div class="kind">${r.kind}<span class="st ${r.fb?'fb':'ok'}">${r.fb?'降级 fallback':'成功 success'}</span></div>
+    <div class="meta"><span>${r.model}</span><span class="tok">${r.tokens.toLocaleString()} tokens</span></div>
+    ${r.note?`<div class="meta" style="color:#c98a12;font-weight:700">${r.note}</div>`:''}
+  </div>`).join('');
+
+/* ---------- 功能卡片 ---------- */
+document.getElementById('featGrid').innerHTML = DATA.features.map(f=>`
+  <div class="feat reveal"><div class="ico">${f.icon}</div><h4>${f.t}</h4><p>${f.d}</p></div>`).join('');
+
+/* ---------- 滚动显现 + 数字动画 ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('.rl-fill').forEach(f=>f.style.width=f.dataset.w+'%');
+  e.target.querySelectorAll('.lvl-fill').forEach(f=>f.style.width=(+f.dataset.w*100)+'%');
+  e.target.querySelectorAll('.cnt').forEach(c=>{
+    const to=+c.dataset.to, t0=performance.now();
+    (function tick(t){const k=Math.min(1,(t-t0)/900);c.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick);})(t0);
+  });
+  io.unobserve(e.target);
+}),{threshold:.18});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+document.getElementById('year').textContent=new Date().getFullYear();
+</script>
+</body>
+</html>
